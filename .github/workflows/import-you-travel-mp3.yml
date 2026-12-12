@@ -1,0 +1,33 @@
+name: Import 有你同行的日子 MP3
+on:
+  push:
+    paths:
+      - '.github/workflows/import-you-travel-mp3.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import-audio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Download and verify source MP3
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p music
+          curl --fail --location --retry 3 --silent --show-error 'https://v3b.fal.media/files/b/0ab62305/iA3wpztugYD2sUVzbqP98_1.mp3' --output 'music/有你同行的日子.mp3'
+          echo '12fd75a057f8bf7a475356bda9af4e8a9899215babbfdb2fde7f216b4f2739db  music/有你同行的日子.mp3' | sha256sum -c -
+      - name: Commit verified audio file to music folder
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- 'music/有你同行的日子.mp3'
+          if ! git diff --cached --quiet; then
+            git commit -m 'Add 有你同行的日子 MP3 to unified music library'
+            git push origin HEAD:main
+          fi
