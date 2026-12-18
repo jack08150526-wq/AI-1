@@ -286,7 +286,7 @@ body.focus #expand{color:var(--gold)}
   <p><strong>讓歌詞對上音樂</strong>建議把同名的兩個檔案放在一起，例如「旅行.mp3」和「旅行.srt」。若分開存放，整個歌單中只有一份同名 SRT 也能配對。缺少歌詞時仍可聽歌。</p>
   <p><strong>每首歌的封面</strong>同名 JPG、PNG 或 WEBP 圖片與 MP3 放在一起時，播放器會優先顯示圖片；沒有圖片時，會依歌名自動產生封面，不必額外製作。新增檔案後點更新圖示即可重讀歌單。</p>
   <p><strong>本機與離線播放</strong><span id="builtHelp"></span>點右上角資料夾，同時選取 MP3、SRT 和選用的同名封面，也可將檔案拖進網頁。檔案只在本機讀取，關閉後需重新選取。</p>
- <p><strong>聽到喜歡的一句</strong>點歌詞可跳到該句，拖曳進度條或點波形可快轉。右下角可開啟單曲循環或放大歌詞。按空白鍵能播放或暫停，按 Esc 可還原歌詞大小。</p>
+ <p><strong>聽到喜歡的一句</strong>點歌詞可跳到該句，拖曳進度條或點波形可快轉。歌單有兩首以上時會依序接播，最後一首播完會回到第一首。右下角可開啟單曲循環或放大歌詞。按空白鍵能播放或暫停，按 Esc 可還原歌詞大小。</p>
 </dialog>
 <div id="drop" hidden>放開滑鼠，匯入 MP3、SRT 和封面圖片</div>
 <noscript>請使用支援 JavaScript 的瀏覽器開啟播放器。</noscript>
@@ -820,10 +820,10 @@ async function audioError(){
  notice(current.file.local?'無法播放這個檔案，請確認 MP3 格式是否正確。':'音樂讀取失敗。請檢查網路後再按播放，或匯入本機 MP3 與 SRT。');
  updateButton();
 }
-function go(step){
+function go(step,autoplay=!audio.paused){
  if(menu.length<2)return;
  const idx=menu.findIndex(t=>t.key===active.key);
- loadTrack(menu[(idx+step+menu.length)%menu.length],!audio.paused);
+ loadTrack(menu[(idx+step+menu.length)%menu.length],autoplay);
 }
 play.onclick=toggle;
 $('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
@@ -845,6 +845,11 @@ audio.addEventListener('pause',()=>{
  cancelAnimationFrame(animation);updateButton();position();drawWave();
 });
 audio.addEventListener('ended',()=>{
+ if(!active || !audio.ended || audio.loop)return;
+ if(menu.length>1){
+  go(1,true);
+  return;
+ }
  wantPlay=false;updateButton();position();drawWave();
 });
 $('repeat').onclick=()=>{
