@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
+<meta name="ai1-player" content="desktop-api-1">
+<meta name="referrer" content="no-referrer">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#081c1b">
@@ -197,6 +199,12 @@ body.focus #expand{color:var(--gold)}
 @media(prefers-reduced-motion:reduce){
  *{animation:none!important;transition:none!important}
 }
+#sources{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 3px 17px}
+#sources button{border:1px solid var(--line);border-radius:24px;padding:9px 17px;font-size:15px}
+#sources button[aria-pressed=true]{background:var(--gold);color:var(--dark);font-weight:650}
+#sources small{margin-left:auto;color:var(--muted)}
+#folderInfo{font-size:14px;color:var(--muted);overflow-wrap:anywhere;margin:0 4px 14px}
+@media(max-width:760px){#sources{gap:6px;margin-bottom:12px}#sources button{padding:8px 12px;font-size:14px}#sources small{font-size:12px}}
 </style>
 </head>
 <body>
@@ -230,6 +238,13 @@ body.focus #expand{color:var(--gold)}
    <button class="icon" id="help" title="使用說明" aria-label="使用說明"><svg aria-hidden="true"><use href="#i-help"/></svg></button>
   </div>
  </header>
+ <div id="sources" role="group" aria-label="音樂來源">
+  <button id="cloudMode" aria-pressed="true">GitHub</button>
+  <button id="diskMode" aria-pressed="false">本機</button>
+  <button id="mixMode" aria-pressed="false">合併</button>
+  <small id="version">V4.0</small>
+ </div>
+ <div id="folderInfo" hidden></div>
  <main aria-label="音樂播放器">
   <div class="stage">
     <div class="art" id="albumArt" role="img" aria-label="歌曲封面"><div class="record"></div><div class="sleeve"></div></div>
@@ -274,7 +289,7 @@ body.focus #expand{color:var(--gold)}
  <footer class="foot">
   <div class="source">
    <a class="cluster" href="https://github.com/jack08150526-wq/AI-1" target="_blank" rel="noopener noreferrer" title="前往 GitHub 儲存庫"><svg aria-hidden="true"><use href="#i-github"/></svg>jack08150526-wq / AI-1</a>
-   <button class="icon" id="refresh" title="更新 GitHub 歌單" aria-label="更新 GitHub 歌單"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button>
+   <button class="icon" id="refresh" title="更新音樂來源" aria-label="更新音樂來源"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button>
   </div>
   <span id="state" role="status" data-type="wait">正在讀取 GitHub 歌單…</span>
  </footer>
@@ -282,10 +297,11 @@ body.focus #expand{color:var(--gold)}
 <audio id="audio" crossorigin="anonymous" preload="metadata" playsinline></audio>
 <dialog id="guide" aria-labelledby="guideHeading">
  <h2 id="guideHeading">播放器使用說明<button id="close" class="icon" aria-label="關閉說明"><svg aria-hidden="true"><use href="#i-close"/></svg></button></h2>
+ <p><strong>切換音樂來源</strong>GitHub 使用雲端歌單，本機使用電腦固定資料夾或本次匯入的歌曲。合併時同名歌曲優先使用本機版。按左下角更新可重新掃描。Windows 啟動器每次開啟會檢查新版，離線時可播放本機音樂。</p>
  <p><strong>從 GitHub 選歌</strong>點歌名旁的下拉箭頭，選好後按「播放歌曲」。網頁會搜尋 <a href="https://github.com/jack08150526-wq/AI-1" target="_blank" rel="noopener noreferrer">AI-1</a> 的主分支及子資料夾。新增歌曲後，點左下角的更新圖示即可重讀歌單。</p>
   <p><strong>讓歌詞對上音樂</strong>建議把同名的兩個檔案放在一起，例如「旅行.mp3」和「旅行.srt」。若分開存放，整個歌單中只有一份同名 SRT 也能配對。缺少歌詞時仍可聽歌。</p>
   <p><strong>每首歌的封面</strong>同名 JPG、PNG 或 WEBP 圖片與 MP3 放在一起時，播放器會優先顯示圖片；沒有圖片時，會依歌名自動產生封面，不必額外製作。新增檔案後點更新圖示即可重讀歌單。</p>
-  <p><strong>本機與離線播放</strong><span id="builtHelp"></span>點右上角資料夾，同時選取 MP3、SRT 和選用的同名封面，也可將檔案拖進網頁。檔案只在本機讀取，關閉後需重新選取。</p>
+  <p><strong>本機與離線播放</strong><span id="builtHelp"></span>點右上角資料夾，同時選取 MP3、SRT 和選用的同名封面，也可將檔案拖進網頁。手動匯入只保留到關閉頁面。Windows 啟動器會記住固定資料夾。</p>
  <p><strong>聽到喜歡的一句</strong>點歌詞可跳到該句，拖曳進度條或點波形可快轉。歌單有兩首以上時會依序接播，最後一首播完會回到第一首。右下角可開啟單曲循環或放大歌詞。按空白鍵能播放或暫停，按 Esc 可還原歌詞大小。</p>
 </dialog>
 <div id="drop" hidden>放開滑鼠，匯入 MP3、SRT 和封面圖片</div>
@@ -307,6 +323,43 @@ const sampleSRT = sampleFiles.find(f => f.path.endsWith('.srt'));
 const sampleLevels = [34,43,17,25,20,39,34,11,40,72,53,42,70,80,30,11,12,22,166,130,106,115,139,80,44,59,109,98,101,110,111,59,45,69,180,57,140,101,141,84,54,16,96,68,79,76,113,106,52,66,37,28,77,93,59,155,89,137,76,189,176,140,120,139,83,138,98,125,166,144,138,137,135,157,117,139,104,143,95,101,127,111,100,93,70,27,27,140,139,148,151,106,117,101,131,121,128,113,114,133,129,87,141,122,139,127,143,161,127,123,127,149,122,104,119,131,117,121,94,101,144,154,108,181,128,137,113,167,129,151,98,111,132,168,128,140,120,108,62,32,13,41,24,20,12,45,153,122,124,120,181,143,106,81,149,101,150,109,132,140,152,120,156,151,155,147,204,201,130,118,130,119,98,142,142,95,101,160,167,152,163,164,145,122,70,107,166,199,134,198,133,129,105,157,111,176,130,141,165,176,175,139,113,147,77,142,158,121,101,125,160,193,134,185,218,178,198,185,120,112,178,154,185,148,202,195,182,151,146,170,177,182,198,174,177,132,181,181,164,127,197,161,166,109,121,137,221,104,76,58,123,153,143,70,170,129,94,49,140,149,170,132,137,105,118,136,139,217,191,203,176,205,209,133,125,159,126,94,163,163,132,140,120,85,25,9,12,121,93,117,77,71,49,106,72,71,90,52,36,3,12,13,3,83,157,181,145,158,220,167,198,145,138,134,137,147,156,157,218,222,198,158,211,222,255,220,201,244,229,177,255,249,187,194,197,248,159,176,166,229,180,203,166,236,234,209,213,255,216,195,213,239,217,213,132,157,190,241,210,187,213,164,173,216,171,166,216,255,242,222,168,212,218,207,179,56,30,97,179,130,46,70,153,72,132,80,194,202,254,234,182,177,198,136,131,148,178,230,246,193,154,248,242,233,252,247,176,224,255,255,196,255,165,255,255,206,56,78,60,18,11,41,11,47,55,49,95,126,35,126,151,103,24,49,32,73,221,111,18,198,49,19,16,49,22,31,35,56,165,64,47,10,74,42,42,51,35,42,11,24,9,187,212,255,255,255,243,234,221,238,146,196,156,255,255,255,201,163,5,3];
 const compact = matchMedia('(prefers-reduced-motion: reduce)');
 const localFiles = new Map();
+const desktop=window.location?.hostname==='127.0.0.1' && /^\/[a-f0-9]{48}\/$/.test(window.location.pathname);
+let mode=desktop?'disk':'cloud', diskFiles=[], diskState='', scanning=false;
+function localCatalog(){
+ const map=new Map(diskFiles.map(f=>[f.path,f]));
+ for(const [path,file] of localFiles)map.set(path,file);
+ localList=pair([...map.values()],'本機');
+}
+function merged(){
+ const names=new Set(localList.map(t=>stem(t.file.path)));
+ return [...localList,...onlineList.filter(t=>!names.has(stem(t.file.path)))];
+}
+function markMode(){
+ for(const m of ['cloud','disk','mix'])$(m+'Mode').setAttribute('aria-pressed',String(m===mode));
+ $('folderInfo').hidden=!desktop||mode==='cloud'||!diskState;
+ $('folderInfo').textContent=diskState;
+}
+async function scan(){
+ if(!desktop||scanning)return;
+ scanning=true;diskState='正在讀取固定資料夾…';markMode();
+ try{
+  const res=await fetch('list',{cache:'no-store'});
+  if(!res.ok)throw Error();
+  const data=await res.json();
+  diskFiles=data.files.filter(f=>/^files\/[0-9a-f]{64}$/.test(f.url)).map(f=>({...f,desktop:true,sha:f.url+':'+f.modified}));
+  localCatalog();
+  diskState=(data.folder||'尚未設定固定資料夾')+(data.skipped?' · 略過 '+data.skipped+' 個項目':'');
+  $('version').textContent='V4.0 · '+(data.updated?'已檢查更新':'離線備用版');
+ }catch{diskState='無法讀取固定資料夾，請確認磁碟及啟動視窗。'}
+ finally{scanning=false;syncMenu()}
+}
+function selectMode(m){
+ mode=m;syncMenu();
+ if(m!=='disk'&&catalogState!=='ready')refresh();
+ if(m!=='cloud'&&desktop&&!diskFiles.length)scan();
+}
+for(const m of ['cloud','disk','mix'])$(m+'Mode').onclick=()=>selectMode(m);
+
 let bundled = false, embeddedBlob, onlineList = [], localList = [], menu = [];
 let active = null, cues = [], token = 0, cueToken = 0, status = '', lastView = '', preview = true;
 let objectURL, requestedTime = null, sourceError = false, tryingBackup = false;
@@ -322,6 +375,7 @@ const isCover = path => /\.(jpe?g|png|webp)$/i.test(path);
 const collate = new Intl.Collator('zh-Hant-TW',{numeric:true,sensitivity:'base'});
 const encodePath = path => path.split('/').map(encodeURIComponent).join('/');
 function rawURL(file){
+ if(file.desktop)return file.url;
  return raw + encodePath(BRANCH) + '/' + encodePath(file.path) + '?v=' + encodeURIComponent(file.sha);
 }
 function pair(files, source){
@@ -415,21 +469,11 @@ function notice(message=''){
  $('notice').hidden = !message;
 }
 function report(){
- const local = localList.length ? '本機 ' + localList.length + ' 首' : '';
- const out = $('state');
- let text, type;
- if(catalogState==='loading'){
-  text='正在讀取 GitHub 歌單…'; type='wait';
- }else if(catalogState==='ready'){
-  text=onlineList.length ? 'GitHub 已同步 ' + onlineList.length + ' 首' : 'GitHub 尚無 MP3';
-  type=onlineList.length?'ok':'warn';
- }else{
-  text=catalogNote; type='warn';
-  if(onlineList.length)text+='，保留原歌單';
- }
- if(!onlineList.length && bundled && catalogState!=='loading')text+=' · 內建 1 首';
- out.textContent=[text,local].filter(Boolean).join(' · ');
- out.dataset.type=type;
+ markMode();
+ const cloud=catalogState==='loading'?'GitHub 讀取中':catalogState==='error'?catalogNote:'GitHub '+onlineList.length+' 首';
+ const local='本機 '+localList.length+' 首';
+ $('state').textContent=mode==='cloud'?cloud:mode==='disk'?local:'合併 '+menu.length+' 首 · '+cloud+' · '+local;
+ $('state').dataset.type=mode!=='disk'&&catalogState==='error'?'warn':'ok';
 }
 function bytes(id){
  const rawText = atob($(id).textContent.trim());
@@ -578,6 +622,7 @@ async function readSub(track){
  try{
   let buf;
   if(file.local)buf=await file.local.arrayBuffer();
+  else if(file.desktop)buf=await get(file.url,"arrayBuffer",10000,"*/*");
   else if(bundled && file.sha===sampleSRT.sha)buf=bytes('includedSrt');
   else {
    try{buf=await get(rawURL(file),'arrayBuffer',10000,'*/*')}
@@ -622,8 +667,8 @@ function loadTrack(track, autoplay=false){
  }else{
   cueToken++;
   audio.removeAttribute('src'); audio.load();
-  cues=[];status='可先匯入本機 MP3 和 SRT';
-  $('songName').textContent=catalogState==='loading'?'正在讀取歌單…':'尚無可選歌曲';
+  cues=[];status=mode==='cloud'?'請更新 GitHub 歌單':desktop?'請確認音樂資料夾或匯入檔案':'請點右上角匯入 MP3 和 SRT';
+  $('songName').textContent=mode!=='disk'&&catalogState==='loading'?'正在讀取歌單…':'尚無可選歌曲';
   drawLyrics(true);
  }
  if(oldURL)URL.revokeObjectURL(oldURL);
@@ -632,13 +677,9 @@ function loadTrack(track, autoplay=false){
 }
 function syncMenu(prefer=null){
  const fallback=!onlineList.length && bundled ? pair(sampleFiles,'內建') : [];
- menu=[...onlineList,...fallback,...localList];
+ menu=mode==='disk'?localList.slice():mode==='cloud'?[...onlineList,...fallback]:merged();
  // 更新歌單時不打斷正在播放的曲目。
  let same=active && menu.find(t=>t.key===active.key);
- if(!same && active && !active.file.local)same=menu.find(t=>t.file.sha===active.file.sha);
- if(active && !same && (!audio.paused||audio.currentTime>0) && !prefer){
-  menu.push(active);same=active;
- }
  const groups=new Map();
  songs.replaceChildren();
  for(const track of menu){
@@ -687,7 +728,7 @@ function importFiles(fileList){
   const path=file.webkitRelativePath || file.name;
   localFiles.set(path,{path,local:file});
  }
- localList=pair([...localFiles.values()],'本機');
+ localCatalog();if(mode==='cloud')mode='disk';
  const first=localList.find(t=>files.includes(t.file.local));
  notice();syncMenu(first?.key);
   if(!first && files.some(f=>isText(f.name)) && !localList.some(t=>files.includes(t.sub?.local)))
@@ -695,7 +736,7 @@ function importFiles(fileList){
 }
 $('files').onchange=e=>{importFiles(e.target.files);e.target.value=''};
 $('local').onclick=()=>$('files').click();
-$('refresh').onclick=refresh;
+$('refresh').onclick=()=>{if(desktop&&mode!=='cloud')scan();if(mode!=='disk')refresh();else if(!desktop)$('files').click()};
 songs.onchange=()=>loadTrack(menu.find(t=>t.key===songs.value),!audio.paused);
 let dragLevel=0;
 window.addEventListener('dragenter',e=>{
@@ -803,7 +844,7 @@ async function audioError(){
  if(!active || !audio.error)return;
  const current=active,id=token;
  sourceError=true;
- if(!current.file.local && !objectURL && !tryingBackup){
+ if(!current.file.local && !current.file.desktop && !objectURL && !tryingBackup){
   tryingBackup=true;
   notice('正在從 GitHub 重新讀取音樂…');
   try{
@@ -817,7 +858,7 @@ async function audioError(){
   }catch{if(id!==token)return}
  }
  wantPlay=tryingBackup=false;
- notice(current.file.local?'無法播放這個檔案，請確認 MP3 格式是否正確。':'音樂讀取失敗。請檢查網路後再按播放，或匯入本機 MP3 與 SRT。');
+ notice((current.file.local||current.file.desktop)?'無法播放這個檔案，請確認 MP3 格式是否正確。':'音樂讀取失敗。請檢查網路後再按播放，或匯入本機 MP3 與 SRT。');
  updateButton();
 }
 function go(step,autoplay=!audio.paused){
@@ -897,11 +938,12 @@ document.addEventListener('keydown',e=>{
 });
 if(window.ResizeObserver)new ResizeObserver(drawWave).observe(canvas);
 else window.addEventListener('resize',drawWave);
-window.addEventListener('online',()=>{if(catalogState==='error')refresh()});
+window.addEventListener('online',()=>{if(mode!=='disk'&&catalogState==='error')refresh()});
 document.addEventListener('DOMContentLoaded',()=>{
  bundled=!!$('includedMp3').textContent.trim();
  if(bundled)$('builtHelp').textContent='已內建《'+base(sampleTrack.path)+'》和歌詞，離線也能播放。';
- audio.volume=.85;updateVolume();syncMenu();refresh();
+ audio.volume=.85;updateVolume();syncMenu();
+ if(desktop){catalogState='idle';scan()}else refresh();
 });
 })();
 </script>
@@ -909,4 +951,5 @@ document.addEventListener('DOMContentLoaded',()=>{
 <script type="application/octet-stream" id="includedSrt"></script>
 <script type="application/octet-stream" id="includedMp3"></script>
 </body>
+<!-- AI1-END -->
 </html>
