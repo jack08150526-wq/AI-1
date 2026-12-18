@@ -2,10 +2,13 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta name="ai1-player" content="desktop-api-1">
+<!-- The existing Windows V4 launcher reads this file directly. GitHub Pages also renders
+     it at listen.html. Keep the doctype, API marker, LF ending and inline resources. -->
 <meta name="referrer" content="no-referrer">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#081c1b">
+<meta name="apple-mobile-web-app-title" content="AI 音樂">
 <title>讓AI解決我的生活大小事_音樂播放器</title>
 <style>
 :root{
@@ -123,6 +126,9 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;background:var(--high
 #state:before{content:"";flex:none;background:#78e8b6;box-shadow:0 0 10px #80dfbc55;border-radius:100%;width:7px;height:7px}
 #state[data-type=wait]:before{background:#d6dece}
 #state[data-type=warn]:before{background:var(--gold)}
+#direct{line-height:1.7;color:var(--muted);padding:12px 4px 0;font-size:15px}
+#direct summary{cursor:pointer;color:var(--gold)}
+#direct a{display:block;color:var(--cream);padding:10px 2px;border-bottom:1px solid var(--line)}
 #notice{margin:18px 0 0;text-align:center;color:var(--gold);line-height:1.6;font-size:15px}
 dialog{background:#102e2b;border:1px solid #a7d4c533;color:var(--cream);border-radius:22px;width:min(92vw,510px);max-height:90dvh;padding:24px 28px;box-shadow:0 22px 90px #0008}
 dialog::backdrop{background:#020d0bbf;backdrop-filter:blur(7px)}
@@ -208,7 +214,8 @@ body.focus #expand{color:var(--gold)}
 #offlinePanel{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 3px 15px;font-size:14px;color:var(--muted)}
 #offlinePanel button{color:var(--gold);padding:7px 10px;border:1px solid var(--line)}
 #offlinePanel #removeOffline{color:#ffb9a9}
-@media(max-width:450px){#sources small{display:none}#sources button{flex:1;padding:8px 4px}}
+@media(max-width:450px){#sources small{white-space:nowrap;font-variant-numeric:tabular-nums}#sources button{flex:1;padding:8px 4px}}
+@media(max-width:355px){#sources{gap:4px}#sources button{font-size:13px;padding-inline:3px}}
 </style>
 </head>
 <body>
@@ -247,7 +254,7 @@ body.focus #expand{color:var(--gold)}
   <button id="diskMode" aria-pressed="false">本機</button>
   <button id="mixMode" aria-pressed="false">合併</button>
   <button id="offlineMode" hidden aria-pressed="false">離線</button>
-  <small id="version">V4.1</small>
+  <small id="version"></small>
  </div>
  <div id="offlinePanel" hidden>
  <button id="saveOffline">儲存離線歌單</button>
@@ -304,10 +311,23 @@ body.focus #expand{color:var(--gold)}
   </div>
   <span id="state" role="status" data-type="wait">正在讀取 GitHub 歌單…</span>
  </footer>
+ <details id="direct">
+  <summary>無法播放？直接開啟 MP3</summary>
+  <div id="directSongs">
+    <a href="./music/%E4%B8%80%E8%B7%AF%E6%9C%89%E4%BD%A0%E7%9C%9F%E5%A5%BD.mp3">一路有你真好</a>
+    <a href="./music/%E4%B8%8B%E4%B8%80%E8%B6%9F%E9%82%84%E6%98%AF%E6%88%91%E5%80%91.mp3">下一趟還是我們</a>
+    <a href="./music/%E6%8A%8A%E5%8D%81%E4%BA%8C%E5%80%8B%E6%98%9F%E6%9C%9F%E5%85%AD%EF%BC%8C%E6%8E%9B%E5%9C%A8%E8%81%96%E8%AA%95%E6%A8%B9%E4%B8%8A.mp3">把十二個星期六，掛在聖誕樹上</a>
+    <a href="./music/%E6%9C%89%E4%BD%A0%E5%90%8C%E8%A1%8C%E7%9A%84%E6%97%A5%E5%AD%90.mp3">有你同行的日子</a>
+    <a href="./music/%E6%AD%B2%E6%9C%88%E8%A3%A1%E7%9A%84%E6%B5%AA%E6%BC%AB.mp3">歲月裡的浪漫</a>
+    <a href="./music/%E7%89%BD%E8%91%97%E4%BD%A0%E5%8E%BB%E6%97%85%E8%A1%8C.mp3">牽著你去旅行</a>
+  </div>
+ </details>
 </div>
 <audio id="audio" crossorigin="anonymous" preload="metadata" playsinline></audio>
 <dialog id="guide" aria-labelledby="guideHeading">
  <h2 id="guideHeading">播放器使用說明<button id="close" class="icon" aria-label="關閉說明"><svg aria-hidden="true"><use href="#i-close"/></svg></button></h2>
+ <p><strong id="guideVersion">播放器更新</strong>手機連網重新開啟原網址，電腦連網重新啟動原來的 V4.0 啟動檔，即可取得同一份新版播放器。播放中不會強制重整。離線時會沿用已儲存的版本。</p>
+ <p>電腦本機資料夾只在該電腦使用。更新播放器不會上傳歌曲，也不會更動這台裝置的離線歌單。</p>
  <p><strong>離線收聽</strong>在同一個瀏覽器或主畫面捷徑內，先連網按「儲存離線歌單」。完成後選「離線」即可播放。更新會補入新歌、替換異動檔案，保留您已移除的選擇。從 GitHub 刪除的曲目會在更新後同步移除。「移除這首」只清除本裝置的離線副本。清除網站資料後需再下載。</p>
  <p><strong>切換音樂來源</strong>GitHub 使用雲端歌單，本機使用電腦固定資料夾或本次匯入的歌曲。合併時同名歌曲優先使用本機版。按左下角更新可重新掃描。Windows 啟動器每次開啟會檢查新版，離線時可播放本機音樂。</p>
  <p><strong>從 GitHub 選歌</strong>點歌名旁的下拉箭頭，選好後按「播放歌曲」。網頁會搜尋 <a href="https://github.com/jack08150526-wq/AI-1" target="_blank" rel="noopener noreferrer">AI-1</a> 的主分支及子資料夾。新增歌曲後，點左下角的更新圖示即可重讀歌單。</p>
@@ -317,12 +337,15 @@ body.focus #expand{color:var(--gold)}
  <p><strong>聽到喜歡的一句</strong>點歌詞可跳到該句，拖曳進度條或點波形可快轉。歌單有兩首以上時會依序接播，最後一首播完會回到第一首。右下角可開啟單曲循環或放大歌詞。按空白鍵能播放或暫停，按 Esc 可還原歌詞大小。</p>
 </dialog>
 <div id="drop" hidden>放開滑鼠，匯入 MP3、SRT 和封面圖片</div>
-<noscript>請使用支援 JavaScript 的瀏覽器開啟播放器。</noscript>
+<noscript>請點下方「直接開啟 MP3」選歌，或用 Safari 開啟此頁。</noscript>
 <!-- 以下播放器不需外部套件。封面由歌曲圖片或歌名在瀏覽器內產生。 -->
 <script>
 'use strict';
 (() => {
+const VERSION = 'V4.2';
 const OWNER = 'jack08150526-wq', REPO = 'AI-1', BRANCH = 'main';
+// This snapshot holds only the published playlist. MP3s are fetched on demand.
+const startFiles = [{"path":"music/一路有你真好.mp3","sha":"86d7291af44bf3530d203427fe7c891cfb5b4dc6","size":5455833,"type":"blob"},{"path":"music/一路有你真好.srt","sha":"a10c5d580b45e5ff5327bf2ab17b9589e98043ba","size":2313,"type":"blob"},{"path":"music/下一趟還是我們.mp3","sha":"a01f322f5ae2e7ae9c273375feb057398fc2fc49","size":5582601,"type":"blob"},{"path":"music/下一趟還是我們.srt","sha":"964a58a781c2805b9aacc0058993ee1965208797","size":2612,"type":"blob"},{"path":"music/把十二個星期六，掛在聖誕樹上.mp3","sha":"b0c7bd90aa8930e32de8d013f4769a8fe83a50bd","size":7761801,"type":"blob"},{"path":"music/把十二個星期六，掛在聖誕樹上.srt","sha":"7e4aaa53222620cd6ecab3dd1be64b7032dca445","size":7101,"type":"blob"},{"path":"music/有你同行的日子.mp3","sha":"1dad8038851e5d828519eb03a7afcfc9bff55532","size":5354505,"type":"blob"},{"path":"music/有你同行的日子.srt","sha":"8b8ebc53abecde13fd1d9bc93c7a02772c1ee501","size":2316,"type":"blob"},{"path":"music/歲月裡的浪漫.mp3","sha":"41ea9edb10637a0403be729dd03e0935f2832797","size":5436825,"type":"blob"},{"path":"music/歲月裡的浪漫.srt","sha":"5be0973142ccb1bb905cac0b8616e24d26aed59d","size":2372,"type":"blob"},{"path":"music/牽著你去旅行.mp3","sha":"ea3fb5a36c700147bd1196a3d145ce4eb1e27155","size":5437809,"type":"blob"},{"path":"music/牽著你去旅行.srt","sha":"d5d9eeb550597d03cfc339f400635d76f822f1de","size":2791,"type":"blob"}];
 const api = 'https://api.github.com/repos/' + OWNER + '/' + REPO;
 const raw = 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/';
 const $ = id => document.getElementById(id);
@@ -348,6 +371,10 @@ function merged(){
 }
 let saved=[],busy=false,available=false,excluded=new Set();
 const supported=!desktop&&window.location?.protocol==='https:'&&'serviceWorker' in navigator&&'caches' in window;
+// Keep both former page scopes and the shared offline library in place.
+const listenPage=supported && new URL(window.location.href).pathname.endsWith('/listen.html');
+const entry=listenPage?'listen':'music-player';
+const shellCache=listenPage?'ai1-listen-shell-1':'ai1-player-shell-1';
 const mediaKey=f=>new URL('offline-audio/'+f.sha,location.href).href;
 const indexKey=()=>new URL('offline-audio/index',location.href).href;
 const library=()=>caches.open('ai1-music-offline-v1');
@@ -398,7 +425,13 @@ async function modify(remove,readd=false){
   }
   if(readd&&mode==='cloud'&&target)skip.delete(target.file.path);
   $('savedStatus').textContent='正在核對 GitHub 歌單…';
-  const tree=await fetchTree();
+  let tree, snapshot=false;
+  try {tree=await fetchTree()}
+  catch {
+   // Never delete an existing offline track based on an unverified listing.
+   if(saved.length || excluded.size)throw Error('verify');
+   tree=startFiles; snapshot=true;
+  }
   const tracks=pair(tree.filter(f=>f.type==='blob'&&!skip.has(f.path)),'離線');
   if(!tracks.length&&onlineList.length&&!skip.size)throw Error();
   const c=await library();
@@ -407,15 +440,16 @@ async function modify(remove,readd=false){
    for(const f of assets(t)){
     const key=mediaKey(f);
     if(await c.match(key))continue;
-    const blob=await get(rawURL(f),'blob',90000,'*/*');
+    const blob=await fetchMedia(f,'blob',90000);
     if(!blob.size||blob.size!==f.size)throw Error('size');
     await c.put(key,new Response(blob,{headers:{'Content-Type':isMusic(f.path)?'audio/mpeg':blob.type||'application/octet-stream'}}));
    }
   }
-  onlineList=pair(tree.filter(f=>f.type==='blob'),'GitHub');catalogState='ready';
+  if(!snapshot){onlineList=pair(tree.filter(f=>f.type==='blob'),'GitHub');catalogState='ready'}
   await writeIndex(tracks,skip);
   if(saved.length)selectMode('offline');
- }catch(e){$('savedStatus').textContent='未完成，請確認網路及儲存空間後再試。'}
+  if(snapshot)$('savedStatus').textContent='已儲存備用歌單 '+saved.length+' 首';
+ }catch(e){$('savedStatus').textContent=e.message==='verify'?'暫時無法核對新歌，已保留原本的離線歌單。':'未完成，請確認網路及儲存空間後再試。'}
  finally{busy=false;offlineUI()}
 }
 async function bootOffline(){
@@ -425,17 +459,18 @@ async function bootOffline(){
  $('removeOffline').onclick=()=>modify(true);
  try{
   await restore();
-  if((!navigator.onLine||catalogState==='error')&&saved.length)selectMode('offline');
+  if(!navigator.onLine&&saved.length)selectMode('offline');
   if(!navigator.onLine&&navigator.serviceWorker.controller){available=true;offlineUI();return}
-  const reg=await navigator.serviceWorker.register('./music-player-sw.js',{scope:'./music-player.html',updateViaCache:'none'});
+  const reg=await navigator.serviceWorker.register('./'+entry+'-sw.js',{scope:'./'+entry+'.html',updateViaCache:'none'});
   if(!reg.active)await Promise.race([navigator.serviceWorker.ready,new Promise((_,fail)=>setTimeout(fail,18000))]);
-  available=!!(await (await caches.open('ai1-player-shell-1')).match(new URL('music-player.html',location.href).href));
+  available=!!(await (await caches.open(shellCache)).match(new URL(entry+'.html',location.href).href));
   if(!available)throw Error();offlineUI();
  }catch{ $('savedStatus').textContent='離線儲存尚未就緒，請連網後重新開啟。' }
 }
 function markMode(){
  offlineUI();
  for(const m of ['cloud','disk','mix'])$(m+'Mode').setAttribute('aria-pressed',String(m===mode));
+ $('direct').hidden=desktop || mode==='disk' || mode==='offline' || !onlineList.length;
  $('folderInfo').hidden=!desktop||mode==='cloud'||!diskState;
  $('folderInfo').textContent=diskState;
 }
@@ -449,7 +484,7 @@ async function scan(){
   diskFiles=data.files.filter(f=>/^files\/[0-9a-f]{64}$/.test(f.url)).map(f=>({...f,desktop:true,sha:f.url+':'+f.modified}));
   localCatalog();
   diskState=(data.folder||'尚未設定固定資料夾')+(data.skipped?' · 略過 '+data.skipped+' 個項目':'');
-  $('version').textContent='V4.1 · '+(data.updated?'已檢查更新':'離線備用版');
+  $('version').textContent=VERSION+' · '+(data.updated?'已檢查更新':'離線備用版');
  }catch{diskState='無法讀取固定資料夾，請確認磁碟及啟動視窗。'}
  finally{scanning=false;syncMenu()}
 }
@@ -477,6 +512,10 @@ const collate = new Intl.Collator('zh-Hant-TW',{numeric:true,sensitivity:'base'}
 const encodePath = path => path.split('/').map(encodeURIComponent).join('/');
 function rawURL(file){
  if(file.desktop)return file.url;
+ if(window.location?.protocol==='https:')return new URL('./'+encodePath(file.path)+'?v='+encodeURIComponent(file.sha),location.href).href;
+ return remoteURL(file);
+}
+function remoteURL(file){
  return raw + encodePath(BRANCH) + '/' + encodePath(file.path) + '?v=' + encodeURIComponent(file.sha);
 }
 function pair(files, source){
@@ -571,7 +610,7 @@ function notice(message=''){
 }
 function report(){
  markMode();
- const cloud=catalogState==='loading'?'GitHub 讀取中':catalogState==='error'?catalogNote:'GitHub '+onlineList.length+' 首';
+ const cloud=catalogState==='loading'?(onlineList.length?'歌單 '+onlineList.length+' 首 · 核對中':'GitHub 讀取中'):catalogState==='error'?catalogNote:'GitHub '+onlineList.length+' 首';
  const local='本機 '+localList.length+' 首';
  $('state').textContent=mode==='offline'?'離線 '+saved.length+' 首':mode==='cloud'?cloud:mode==='disk'?local:'合併 '+menu.length+' 首 · '+cloud+' · '+local;
  $('state').dataset.type=mode!=='disk'&&catalogState==='error'?'warn':'ok';
@@ -695,7 +734,7 @@ async function get(url,kind='json',timeout=13000,accept='application/vnd.github+
 }
 async function fetchTree(){
  const endpoint=api+'/git/trees/';
- const tree=await get(endpoint+encodeURIComponent(BRANCH)+'?recursive=1');
+ const tree=await get(endpoint+encodeURIComponent(BRANCH)+'?recursive=1','json',6500);
  if(!Array.isArray(tree.tree))throw new Error('歌單格式錯誤');
  if(!tree.truncated)return tree.tree;
  // 儲存庫過大而清單不完整時，依序讀取各層目錄。
@@ -710,6 +749,17 @@ async function fetchTree(){
   }
  }
  return all;
+}
+async function fetchMedia(file,kind,timeout){
+ let lastError;
+ for(const url of new Set([rawURL(file),remoteURL(file)])){
+  try{
+   const data=await get(url,kind,timeout,'*/*');
+   if(file.size && (data.size ?? data.byteLength)!==file.size)throw Error('size');
+   return data;
+  }catch(e){lastError=e}
+ }
+ throw lastError;
 }
 function getBlob(file,kind='arrayBuffer'){
  return get(api+'/git/blobs/'+file.sha,kind,35000,'application/vnd.github.raw+json');
@@ -726,7 +776,7 @@ async function readSub(track){
   else if(file.desktop)buf=await get(file.url,"arrayBuffer",10000,"*/*");
   else if(bundled && file.sha===sampleSRT.sha)buf=bytes('includedSrt');
   else {
-   try{buf=await get(rawURL(file),'arrayBuffer',10000,'*/*')}
+   try{buf=await fetchMedia(file,'arrayBuffer',6500)}
    catch{buf=await getBlob(file)}
   }
   if(id!==cueToken)return;
@@ -795,11 +845,11 @@ function syncMenu(prefer=null){
  songs.disabled=!menu.length;
  $('prev').disabled=$('next').disabled=menu.length<2;
  const pick=menu.find(t=>t.key===prefer)||same||menu[0];
- if(pick && active && !prefer && (pick.file.local?pick.file.local===active.file.local:pick.file.sha===active.file.sha)){
+ if(pick && active && !prefer && (pick.file.local?pick.file.local===active.file.local:!active.file.local && pick.file.sha===active.file.sha)){
   const changed=pick.sub?.local!==active.sub?.local || pick.sub?.sha!==active.sub?.sha;
    const newCover=pick.cover?.local!==active.cover?.local || pick.cover?.sha!==active.cover?.sha;
   active=pick;songs.value=pick.key;$('songName').textContent=pick.title;
-  if(changed || (!cues.length && pick.sub))readSub(pick);
+  if(changed || (!cues.length && pick.sub && status!=='正在讀取歌詞…'))readSub(pick);
    if(newCover)updateCover(pick);
  }else if(pick && active && !prefer && !audio.paused && pick.key===active.key){
   songs.value=active.key;
@@ -814,9 +864,15 @@ async function refresh(){
   const tree=await fetchTree();
    onlineList=pair(tree.filter(f=>f.type==='blob' && (isMusic(f.path)||isText(f.path)||isCover(f.path))),'GitHub');
   catalogState='ready';
+  const links=$('directSongs');
+  links.replaceChildren();
+  for(const t of onlineList){
+   const a=document.createElement('a');a.textContent=t.title;a.href=rawURL(t.file);links.append(a);
+  }
+
  }catch(err){
   catalogState='error';if(mode==='cloud'&&saved.length&&!onlineList.length)mode='offline';
-  catalogNote=(err.code===403||err.code===429)?'GitHub 暫時限制查詢':err.code===404?'找不到公開儲存庫':'無法連線至 GitHub';
+  catalogNote=onlineList.length?'暫用現有歌單 '+onlineList.length+' 首':'暫時無法更新歌單';
  }finally{
   pendingCatalog=false;
   $('refresh').disabled=false;$('refresh').classList.remove('busy');syncMenu();
@@ -949,7 +1005,13 @@ async function audioError(){
   tryingBackup=true;
   notice('正在從 GitHub 重新讀取音樂…');
   try{
-   const data=await getBlob(current.file);
+   let data;
+   if(desktop)data=await getBlob(current.file);
+   else{
+    try{data=await get(remoteURL(current.file),'arrayBuffer',15000,'*/*')}
+    catch{data=await getBlob(current.file)}
+   }
+   if(current.file.size && data.byteLength!==current.file.size)throw Error('size');
    if(id!==token)return;
    if(!data.byteLength || new Uint8Array(data)[0]===123)throw new Error('Invalid binary');
    blobSource(new Blob([data],{type:'audio/mpeg'}));
@@ -959,7 +1021,7 @@ async function audioError(){
   }catch{if(id!==token)return}
  }
  wantPlay=tryingBackup=false;
- notice((current.file.local||current.file.desktop)?'無法播放這個檔案，請確認 MP3 格式是否正確。':'音樂讀取失敗。請檢查網路後再按播放，或匯入本機 MP3 與 SRT。');
+ notice((current.file.local||current.file.desktop)?'無法播放這個檔案，請確認 MP3 格式是否正確。':desktop?'無法讀取 GitHub 音樂，請檢查連線或切換到「本機」。':'請切換到「離線」收聽已儲存歌曲，或點下方「直接開啟 MP3」。');
  updateButton();
 }
 function go(step,autoplay=!audio.paused){
@@ -1039,14 +1101,42 @@ document.addEventListener('keydown',e=>{
 });
 if(window.ResizeObserver)new ResizeObserver(drawWave).observe(canvas);
 else window.addEventListener('resize',drawWave);
-window.addEventListener('online',()=>{if(mode!=='disk'&&mode!=='offline'&&catalogState==='error')refresh()});
+// A home-screen shortcut may resume a page without navigating. Check on return
+// while idle. A normal page navigation is handled directly by the service worker.
+if(supported){
+ let lastCheck=Date.now(),checking=false;
+ const idle=()=>!busy && !localFiles.size && audio.paused && !wantPlay && !audio.currentTime &&
+   !document.hidden && !$('guide').open && !$('direct').open;
+ async function resumeCheck(force=false){
+  if(checking || !navigator.onLine || !idle() || (!force && Date.now()-lastCheck<60000))return;
+  checking=true;lastCheck=Date.now();
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+  try{
+   const url=new URL(entry+'.html',location.href);
+   const res=await fetch(url.href,{cache:'no-store',signal:controller.signal,credentials:'omit'});
+   if(!res.ok)return;
+   const html=await res.text();
+   const latest=html.match(/const VERSION = '(V[\d.]+)'/);
+   if(latest && html.trimEnd().endsWith('<'+'!-- AI1-END -->\n</html>') &&
+      latest[1].localeCompare(VERSION,'en',{numeric:true})>0 && idle())location.reload();
+  }catch{}finally{clearTimeout(timer);checking=false}
+ }
+ window.addEventListener('pageshow',e=>{if(e.persisted)resumeCheck()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeCheck()});
+ window.addEventListener('online',()=>resumeCheck(true));
+}
+window.addEventListener('online',()=>{if(mode!=='disk'&&mode!=='offline'&&catalogState==='error'){if(!onlineList.length){onlineList=pair(startFiles,'GitHub');syncMenu()}refresh()}});
 document.addEventListener('DOMContentLoaded',()=>{
  bundled=!!$('includedMp3').textContent.trim();
  if(bundled)$('builtHelp').textContent='已內建《'+base(sampleTrack.path)+'》和歌詞，離線也能播放。';
- audio.volume=.85;updateVolume();syncMenu();
+ $('version').textContent=VERSION;
+ $('guideVersion').textContent='播放器 '+VERSION;
+ if(!desktop && (!supported||navigator.onLine!==false))onlineList=pair(startFiles,'GitHub');
+ try{audio.volume=.85}catch{}
+ updateVolume();syncMenu();
  if(desktop){catalogState='idle';scan()}else {
   if(supported){bootOffline();window.addEventListener('offline',()=>{if(mode==='cloud'&&saved.length)selectMode('offline')})}
-  if(!supported||navigator.onLine)refresh();else{catalogState='error';catalogNote='目前離線';report()}
+  if(!supported||navigator.onLine!==false)refresh();else{catalogState='error';catalogNote='目前離線';report()}
  }
 });
 })();
