@@ -205,6 +205,10 @@ body.focus #expand{color:var(--gold)}
 #sources small{margin-left:auto;color:var(--muted)}
 #folderInfo{font-size:14px;color:var(--muted);overflow-wrap:anywhere;margin:0 4px 14px}
 @media(max-width:760px){#sources{gap:6px;margin-bottom:12px}#sources button{padding:8px 12px;font-size:14px}#sources small{font-size:12px}}
+#offlinePanel{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 3px 15px;font-size:14px;color:var(--muted)}
+#offlinePanel button{color:var(--gold);padding:7px 10px;border:1px solid var(--line)}
+#offlinePanel #removeOffline{color:#ffb9a9}
+@media(max-width:450px){#sources small{display:none}#sources button{flex:1;padding:8px 4px}}
 </style>
 </head>
 <body>
@@ -242,7 +246,14 @@ body.focus #expand{color:var(--gold)}
   <button id="cloudMode" aria-pressed="true">GitHub</button>
   <button id="diskMode" aria-pressed="false">本機</button>
   <button id="mixMode" aria-pressed="false">合併</button>
-  <small id="version">V4.0</small>
+  <button id="offlineMode" hidden aria-pressed="false">離線</button>
+  <small id="version">V4.1</small>
+ </div>
+ <div id="offlinePanel" hidden>
+ <button id="saveOffline">儲存離線歌單</button>
+ <button id="restoreOne" hidden>重新儲存這首</button>
+ <button id="removeOffline" hidden>移除這首</button>
+ <span id="savedStatus" role="status"></span>
  </div>
  <div id="folderInfo" hidden></div>
  <main aria-label="音樂播放器">
@@ -297,6 +308,7 @@ body.focus #expand{color:var(--gold)}
 <audio id="audio" crossorigin="anonymous" preload="metadata" playsinline></audio>
 <dialog id="guide" aria-labelledby="guideHeading">
  <h2 id="guideHeading">播放器使用說明<button id="close" class="icon" aria-label="關閉說明"><svg aria-hidden="true"><use href="#i-close"/></svg></button></h2>
+ <p><strong>離線收聽</strong>在同一個瀏覽器或主畫面捷徑內，先連網按「儲存離線歌單」。完成後選「離線」即可播放。更新會補入新歌、替換異動檔案，保留您已移除的選擇。從 GitHub 刪除的曲目會在更新後同步移除。「移除這首」只清除本裝置的離線副本。清除網站資料後需再下載。</p>
  <p><strong>切換音樂來源</strong>GitHub 使用雲端歌單，本機使用電腦固定資料夾或本次匯入的歌曲。合併時同名歌曲優先使用本機版。按左下角更新可重新掃描。Windows 啟動器每次開啟會檢查新版，離線時可播放本機音樂。</p>
  <p><strong>從 GitHub 選歌</strong>點歌名旁的下拉箭頭，選好後按「播放歌曲」。網頁會搜尋 <a href="https://github.com/jack08150526-wq/AI-1" target="_blank" rel="noopener noreferrer">AI-1</a> 的主分支及子資料夾。新增歌曲後，點左下角的更新圖示即可重讀歌單。</p>
   <p><strong>讓歌詞對上音樂</strong>建議把同名的兩個檔案放在一起，例如「旅行.mp3」和「旅行.srt」。若分開存放，整個歌單中只有一份同名 SRT 也能配對。缺少歌詞時仍可聽歌。</p>
@@ -334,7 +346,95 @@ function merged(){
  const names=new Set(localList.map(t=>stem(t.file.path)));
  return [...localList,...onlineList.filter(t=>!names.has(stem(t.file.path)))];
 }
+let saved=[],busy=false,available=false,excluded=new Set();
+const supported=!desktop&&window.location?.protocol==='https:'&&'serviceWorker' in navigator&&'caches' in window;
+const mediaKey=f=>new URL('offline-audio/'+f.sha,location.href).href;
+const indexKey=()=>new URL('offline-audio/index',location.href).href;
+const library=()=>caches.open('ai1-music-offline-v1');
+const assets=t=>[t.file,t.sub,t.cover].filter(Boolean);
+function offlineUI(){
+ if(!supported)return;
+ $('offlineMode').setAttribute('aria-pressed',String(mode==='offline'));
+ $('removeOffline').hidden=mode!=='offline'||!active;
+ $('removeOffline').disabled=busy;
+ $('saveOffline').disabled=busy||!available;
+ $('restoreOne').hidden=!(mode==='cloud'&&active&&excluded.has(active.file.path));
+ $('restoreOne').disabled=busy||!available;
+ $('saveOffline').textContent=saved.length||excluded.size?'更新離線歌單':'儲存離線歌單';
+}
+async function restore(){
+ const c=await library(),r=await c.match(indexKey());
+ const data=r?await r.json():{tracks:[],excluded:[]};
+ const ready=[];
+ for(const t of data.tracks){
+  for(const f of assets(t)){
+   const hit=await c.match(mediaKey(f));
+   if(hit)f.local=await hit.blob();
+  }
+  if(t.file.local){if(!t.sub?.local)t.sub=null;if(!t.cover?.local)t.cover=null;ready.push(t)}
+ }
+ saved=ready;excluded=new Set(data.excluded);
+ $('savedStatus').textContent='已儲存 '+saved.length+' 首'+(ready.length<data.tracks.length?'，部分檔案需更新':'');
+ offlineUI();
+}
+async function writeIndex(tracks,skip){
+ const c=await library();
+ const data=JSON.stringify({tracks,excluded:[...skip]},(k,v)=>k==='local'?undefined:v);
+ await c.put(indexKey(),new Response(data));
+ const keep=new Set([indexKey(),...tracks.flatMap(t=>assets(t).map(mediaKey))]);
+ for(const req of await c.keys())if(!keep.has(req.url))await c.delete(req);
+ await restore();syncMenu();
+}
+async function modify(remove,readd=false){
+ if(busy||!available)return;
+ const target=active,skip=new Set(excluded);
+ if(remove&&(!target||mode!=='offline'||!confirm('只移除本裝置的《'+target.title+'》離線副本？')))return;
+ busy=true;offlineUI();
+ try{
+  if(remove){
+   skip.add(target.file.path);
+   await writeIndex(saved.filter(t=>t.key!==target.key),skip);
+   return;
+  }
+  if(readd&&mode==='cloud'&&target)skip.delete(target.file.path);
+  $('savedStatus').textContent='正在核對 GitHub 歌單…';
+  const tree=await fetchTree();
+  const tracks=pair(tree.filter(f=>f.type==='blob'&&!skip.has(f.path)),'離線');
+  if(!tracks.length&&onlineList.length&&!skip.size)throw Error();
+  const c=await library();
+  for(const [i,t] of tracks.entries()){
+   $('savedStatus').textContent='儲存中 '+(i+1)+' / '+tracks.length+' · '+t.title;
+   for(const f of assets(t)){
+    const key=mediaKey(f);
+    if(await c.match(key))continue;
+    const blob=await get(rawURL(f),'blob',90000,'*/*');
+    if(!blob.size||blob.size!==f.size)throw Error('size');
+    await c.put(key,new Response(blob,{headers:{'Content-Type':isMusic(f.path)?'audio/mpeg':blob.type||'application/octet-stream'}}));
+   }
+  }
+  onlineList=pair(tree.filter(f=>f.type==='blob'),'GitHub');catalogState='ready';
+  await writeIndex(tracks,skip);
+  if(saved.length)selectMode('offline');
+ }catch(e){$('savedStatus').textContent='未完成，請確認網路及儲存空間後再試。'}
+ finally{busy=false;offlineUI()}
+}
+async function bootOffline(){
+ $('offlinePanel').hidden=false;$('offlineMode').hidden=false;offlineUI();
+ $('offlineMode').onclick=()=>selectMode('offline');
+ $('saveOffline').onclick=()=>modify(false);$('restoreOne').onclick=()=>modify(false,true);
+ $('removeOffline').onclick=()=>modify(true);
+ try{
+  await restore();
+  if((!navigator.onLine||catalogState==='error')&&saved.length)selectMode('offline');
+  if(!navigator.onLine&&navigator.serviceWorker.controller){available=true;offlineUI();return}
+  const reg=await navigator.serviceWorker.register('./music-player-sw.js',{scope:'./music-player.html',updateViaCache:'none'});
+  if(!reg.active)await Promise.race([navigator.serviceWorker.ready,new Promise((_,fail)=>setTimeout(fail,18000))]);
+  available=!!(await (await caches.open('ai1-player-shell-1')).match(new URL('music-player.html',location.href).href));
+  if(!available)throw Error();offlineUI();
+ }catch{ $('savedStatus').textContent='離線儲存尚未就緒，請連網後重新開啟。' }
+}
 function markMode(){
+ offlineUI();
  for(const m of ['cloud','disk','mix'])$(m+'Mode').setAttribute('aria-pressed',String(m===mode));
  $('folderInfo').hidden=!desktop||mode==='cloud'||!diskState;
  $('folderInfo').textContent=diskState;
@@ -349,12 +449,13 @@ async function scan(){
   diskFiles=data.files.filter(f=>/^files\/[0-9a-f]{64}$/.test(f.url)).map(f=>({...f,desktop:true,sha:f.url+':'+f.modified}));
   localCatalog();
   diskState=(data.folder||'尚未設定固定資料夾')+(data.skipped?' · 略過 '+data.skipped+' 個項目':'');
-  $('version').textContent='V4.0 · '+(data.updated?'已檢查更新':'離線備用版');
+  $('version').textContent='V4.1 · '+(data.updated?'已檢查更新':'離線備用版');
  }catch{diskState='無法讀取固定資料夾，請確認磁碟及啟動視窗。'}
  finally{scanning=false;syncMenu()}
 }
 function selectMode(m){
  mode=m;syncMenu();
+ if(m==='offline')return;
  if(m!=='disk'&&catalogState!=='ready')refresh();
  if(m!=='cloud'&&desktop&&!diskFiles.length)scan();
 }
@@ -472,7 +573,7 @@ function report(){
  markMode();
  const cloud=catalogState==='loading'?'GitHub 讀取中':catalogState==='error'?catalogNote:'GitHub '+onlineList.length+' 首';
  const local='本機 '+localList.length+' 首';
- $('state').textContent=mode==='cloud'?cloud:mode==='disk'?local:'合併 '+menu.length+' 首 · '+cloud+' · '+local;
+ $('state').textContent=mode==='offline'?'離線 '+saved.length+' 首':mode==='cloud'?cloud:mode==='disk'?local:'合併 '+menu.length+' 首 · '+cloud+' · '+local;
  $('state').dataset.type=mode!=='disk'&&catalogState==='error'?'warn':'ok';
 }
 function bytes(id){
@@ -667,17 +768,17 @@ function loadTrack(track, autoplay=false){
  }else{
   cueToken++;
   audio.removeAttribute('src'); audio.load();
-  cues=[];status=mode==='cloud'?'請更新 GitHub 歌單':desktop?'請確認音樂資料夾或匯入檔案':'請點右上角匯入 MP3 和 SRT';
+  cues=[];status=mode==='offline'?'請先連網儲存離線歌單':mode==='cloud'?'請更新 GitHub 歌單':desktop?'請確認音樂資料夾或匯入檔案':'請點右上角匯入 MP3 和 SRT';
   $('songName').textContent=mode!=='disk'&&catalogState==='loading'?'正在讀取歌單…':'尚無可選歌曲';
   drawLyrics(true);
  }
  if(oldURL)URL.revokeObjectURL(oldURL);
  updateButton();drawWave();
- if(track && autoplay)start();
+ if(track && autoplay)start();offlineUI();
 }
 function syncMenu(prefer=null){
  const fallback=!onlineList.length && bundled ? pair(sampleFiles,'內建') : [];
- menu=mode==='disk'?localList.slice():mode==='cloud'?[...onlineList,...fallback]:merged();
+ menu=mode==='offline'?saved.slice():mode==='disk'?localList.slice():mode==='cloud'?[...onlineList,...fallback]:merged();
  // 更新歌單時不打斷正在播放的曲目。
  let same=active && menu.find(t=>t.key===active.key);
  const groups=new Map();
@@ -714,7 +815,7 @@ async function refresh(){
    onlineList=pair(tree.filter(f=>f.type==='blob' && (isMusic(f.path)||isText(f.path)||isCover(f.path))),'GitHub');
   catalogState='ready';
  }catch(err){
-  catalogState='error';
+  catalogState='error';if(mode==='cloud'&&saved.length&&!onlineList.length)mode='offline';
   catalogNote=(err.code===403||err.code===429)?'GitHub 暫時限制查詢':err.code===404?'找不到公開儲存庫':'無法連線至 GitHub';
  }finally{
   pendingCatalog=false;
@@ -728,7 +829,7 @@ function importFiles(fileList){
   const path=file.webkitRelativePath || file.name;
   localFiles.set(path,{path,local:file});
  }
- localCatalog();if(mode==='cloud')mode='disk';
+ localCatalog();if(mode==='cloud'||mode==='offline')mode='disk';
  const first=localList.find(t=>files.includes(t.file.local));
  notice();syncMenu(first?.key);
   if(!first && files.some(f=>isText(f.name)) && !localList.some(t=>files.includes(t.sub?.local)))
@@ -736,7 +837,7 @@ function importFiles(fileList){
 }
 $('files').onchange=e=>{importFiles(e.target.files);e.target.value=''};
 $('local').onclick=()=>$('files').click();
-$('refresh').onclick=()=>{if(desktop&&mode!=='cloud')scan();if(mode!=='disk')refresh();else if(!desktop)$('files').click()};
+$('refresh').onclick=()=>{if(mode==='offline'){restore().then(()=>syncMenu());return}if(desktop&&mode!=='cloud')scan();if(mode!=='disk')refresh();else if(!desktop)$('files').click()};
 songs.onchange=()=>loadTrack(menu.find(t=>t.key===songs.value),!audio.paused);
 let dragLevel=0;
 window.addEventListener('dragenter',e=>{
@@ -938,12 +1039,15 @@ document.addEventListener('keydown',e=>{
 });
 if(window.ResizeObserver)new ResizeObserver(drawWave).observe(canvas);
 else window.addEventListener('resize',drawWave);
-window.addEventListener('online',()=>{if(mode!=='disk'&&catalogState==='error')refresh()});
+window.addEventListener('online',()=>{if(mode!=='disk'&&mode!=='offline'&&catalogState==='error')refresh()});
 document.addEventListener('DOMContentLoaded',()=>{
  bundled=!!$('includedMp3').textContent.trim();
  if(bundled)$('builtHelp').textContent='已內建《'+base(sampleTrack.path)+'》和歌詞，離線也能播放。';
  audio.volume=.85;updateVolume();syncMenu();
- if(desktop){catalogState='idle';scan()}else refresh();
+ if(desktop){catalogState='idle';scan()}else {
+  if(supported){bootOffline();window.addEventListener('offline',()=>{if(mode==='cloud'&&saved.length)selectMode('offline')})}
+  if(!supported||navigator.onLine)refresh();else{catalogState='error';catalogNote='目前離線';report()}
+ }
 });
 })();
 </script>
