@@ -329,7 +329,7 @@ body.focus #expand{color:var(--gold)}
  <p><strong id="guideVersion">播放器更新</strong>手機連網重新開啟原網址，電腦連網重新啟動原來的 V4.0 啟動檔，即可取得同一份新版播放器。播放中不會強制重整。離線時會沿用已儲存的版本。</p>
  <p>電腦本機資料夾只在該電腦使用。更新播放器不會上傳歌曲，也不會更動這台裝置的離線歌單。</p>
  <p><strong>離線收聽</strong>在同一個瀏覽器或主畫面捷徑內，先連網按「儲存離線歌單」。完成後選「離線」即可播放。更新會補入新歌、替換異動檔案，保留您已移除的選擇。從 GitHub 刪除的曲目會在更新後同步移除。「移除這首」只清除本裝置的離線副本。清除網站資料後需再下載。</p>
- <p><strong>切換音樂來源</strong>GitHub 使用雲端歌單，本機使用電腦固定資料夾或本次匯入的歌曲。合併時同名歌曲優先使用本機版。按左下角更新可重新掃描。Windows 啟動器每次開啟會檢查新版，離線時可播放本機音樂。</p>
+ <p><strong>切換音樂來源</strong>Windows 電腦開啟時自動合併 GitHub 和本機固定資料夾的歌曲。匯入新歌也會自動合併（離線時可先播放本機音樂）。同名歌曲優先使用本機版。仍可手動切換 GitHub、本機或合併；按左下角更新可重新掃描兩邊。Windows 啟動器每次開啟會檢查新版。</p>
  <p><strong>從 GitHub 選歌</strong>點歌名旁的下拉箭頭，選好後按「播放歌曲」。網頁會搜尋 <a href="https://github.com/jack08150526-wq/AI-1" target="_blank" rel="noopener noreferrer">AI-1</a> 的主分支及子資料夾。新增歌曲後，點左下角的更新圖示即可重讀歌單。</p>
   <p><strong>讓歌詞對上音樂</strong>建議把同名的兩個檔案放在一起，例如「旅行.mp3」和「旅行.srt」。若分開存放，整個歌單中只有一份同名 SRT 也能配對。缺少歌詞時仍可聽歌。</p>
   <p><strong>每首歌的封面</strong>同名 JPG、PNG 或 WEBP 圖片與 MP3 放在一起時，播放器會優先顯示圖片；沒有圖片時，會依歌名自動產生封面，不必額外製作。新增檔案後點更新圖示即可重讀歌單。</p>
@@ -342,7 +342,7 @@ body.focus #expand{color:var(--gold)}
 <script>
 'use strict';
 (() => {
-const VERSION = 'V4.2';
+const VERSION = 'V4.3';
 const OWNER = 'jack08150526-wq', REPO = 'AI-1', BRANCH = 'main';
 // This snapshot holds only the published playlist. MP3s are fetched on demand.
 const startFiles = [{"path":"music/一路有你真好.mp3","sha":"86d7291af44bf3530d203427fe7c891cfb5b4dc6","size":5455833,"type":"blob"},{"path":"music/一路有你真好.srt","sha":"a10c5d580b45e5ff5327bf2ab17b9589e98043ba","size":2313,"type":"blob"},{"path":"music/下一趟還是我們.mp3","sha":"a01f322f5ae2e7ae9c273375feb057398fc2fc49","size":5582601,"type":"blob"},{"path":"music/下一趟還是我們.srt","sha":"964a58a781c2805b9aacc0058993ee1965208797","size":2612,"type":"blob"},{"path":"music/把十二個星期六，掛在聖誕樹上.mp3","sha":"b0c7bd90aa8930e32de8d013f4769a8fe83a50bd","size":7761801,"type":"blob"},{"path":"music/把十二個星期六，掛在聖誕樹上.srt","sha":"7e4aaa53222620cd6ecab3dd1be64b7032dca445","size":7101,"type":"blob"},{"path":"music/有你同行的日子.mp3","sha":"1dad8038851e5d828519eb03a7afcfc9bff55532","size":5354505,"type":"blob"},{"path":"music/有你同行的日子.srt","sha":"8b8ebc53abecde13fd1d9bc93c7a02772c1ee501","size":2316,"type":"blob"},{"path":"music/歲月裡的浪漫.mp3","sha":"41ea9edb10637a0403be729dd03e0935f2832797","size":5436825,"type":"blob"},{"path":"music/歲月裡的浪漫.srt","sha":"5be0973142ccb1bb905cac0b8616e24d26aed59d","size":2372,"type":"blob"},{"path":"music/牽著你去旅行.mp3","sha":"ea3fb5a36c700147bd1196a3d145ce4eb1e27155","size":5437809,"type":"blob"},{"path":"music/牽著你去旅行.srt","sha":"d5d9eeb550597d03cfc339f400635d76f822f1de","size":2791,"type":"blob"}];
@@ -359,7 +359,7 @@ const sampleLevels = [34,43,17,25,20,39,34,11,40,72,53,42,70,80,30,11,12,22,166,
 const compact = matchMedia('(prefers-reduced-motion: reduce)');
 const localFiles = new Map();
 const desktop=window.location?.hostname==='127.0.0.1' && /^\/[a-f0-9]{48}\/$/.test(window.location.pathname);
-let mode=desktop?'disk':'cloud', diskFiles=[], diskState='', scanning=false;
+let mode=desktop?'mix':'cloud', diskFiles=[], diskState='', scanning=false;
 function localCatalog(){
  const map=new Map(diskFiles.map(f=>[f.path,f]));
  for(const [path,file] of localFiles)map.set(path,file);
@@ -885,7 +885,10 @@ function importFiles(fileList){
   const path=file.webkitRelativePath || file.name;
   localFiles.set(path,{path,local:file});
  }
- localCatalog();if(mode==='cloud'||mode==='offline')mode='disk';
+ localCatalog();
+ // Importing should keep the combined library, except an explicitly offline device.
+ mode=mode==='offline'&&navigator.onLine===false?'disk':'mix';
+ if(mode==='mix'&&catalogState!=='ready')refresh();
  const first=localList.find(t=>files.includes(t.file.local));
  notice();syncMenu(first?.key);
   if(!first && files.some(f=>isText(f.name)) && !localList.some(t=>files.includes(t.sub?.local)))
@@ -1134,7 +1137,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(!desktop && (!supported||navigator.onLine!==false))onlineList=pair(startFiles,'GitHub');
  try{audio.volume=.85}catch{}
  updateVolume();syncMenu();
- if(desktop){catalogState='idle';scan()}else {
+ if(desktop){catalogState='idle';scan();refresh()}else {
   if(supported){bootOffline();window.addEventListener('offline',()=>{if(mode==='cloud'&&saved.length)selectMode('offline')})}
   if(!supported||navigator.onLine!==false)refresh();else{catalogState='error';catalogNote='目前離線';report()}
  }
