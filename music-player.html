@@ -258,6 +258,7 @@ body.focus #expand{color:var(--gold)}
  </div>
  <div id="offlinePanel" hidden>
  <button id="saveOffline">儲存離線歌單</button>
+ <button id="autoOffline" aria-pressed="false" title="連網開啟播放器時自動儲存新歌曲">自動更新：關閉</button>
  <button id="restoreOne" hidden>重新儲存這首</button>
  <button id="removeOffline" hidden>移除這首</button>
  <span id="savedStatus" role="status"></span>
@@ -333,7 +334,8 @@ body.focus #expand{color:var(--gold)}
  <p><strong>從 GitHub 選歌</strong>點歌名旁的下拉箭頭，選好後按「播放歌曲」。網頁會搜尋 <a href="https://github.com/jack08150526-wq/AI-1" target="_blank" rel="noopener noreferrer">AI-1</a> 的主分支及子資料夾。新增歌曲後，點左下角的更新圖示即可重讀歌單。</p>
   <p><strong>讓歌詞對上音樂</strong>建議把同名的兩個檔案放在一起，例如「旅行.mp3」和「旅行.srt」。若分開存放，整個歌單中只有一份同名 SRT 也能配對。缺少歌詞時仍可聽歌。</p>
   <p><strong>每首歌的封面</strong>同名 JPG、PNG 或 WEBP 圖片與 MP3 放在一起時，播放器會優先顯示圖片；沒有圖片時，會依歌名自動產生封面，不必額外製作。新增檔案後點更新圖示即可重讀歌單。</p>
-  <p><strong>本機與離線播放</strong><span id="builtHelp"></span>點右上角資料夾，同時選取 MP3、SRT 和選用的同名封面，也可將檔案拖進網頁。手動匯入只保留到關閉頁面。Windows 啟動器會記住固定資料夾。</p>
+  <p><strong>手機自動離線更新</strong>有網路時，按一次「自動更新：關閉」切成開啟。往後每次連網開啟播放器，以及網頁停留在前景期間，會自動儲存 GitHub 音樂總庫中新的 MP3＋SRT 配對。已儲存曲目不會被自動刪除。關閉此選項可停止自動下載；手機關閉網頁或沒有網路時不會背景下載。</p>
+ <p><strong>本機與離線播放</strong><span id="builtHelp"></span>點右上角資料夾，同時選取 MP3、SRT 和選用的同名封面，也可將檔案拖進網頁。手動匯入只保留到關閉頁面。Windows 啟動器會記住固定資料夾。</p>
  <p><strong>聽到喜歡的一句</strong>點歌詞可跳到該句，拖曳進度條或點波形可快轉。歌單有兩首以上時會依序接播，最後一首播完會回到第一首。右下角可開啟單曲循環或放大歌詞。按空白鍵能播放或暫停，按 Esc 可還原歌詞大小。</p>
 </dialog>
 <div id="drop" hidden>放開滑鼠，匯入 MP3、SRT 和封面圖片</div>
@@ -342,7 +344,7 @@ body.focus #expand{color:var(--gold)}
 <script>
 'use strict';
 (() => {
-const VERSION = 'V4.3';
+const VERSION = 'V4.4';
 const OWNER = 'jack08150526-wq', REPO = 'AI-1', BRANCH = 'main';
 // This snapshot holds only the published playlist. MP3s are fetched on demand.
 const startFiles = [{"path":"music/一路有你真好.mp3","sha":"86d7291af44bf3530d203427fe7c891cfb5b4dc6","size":5455833,"type":"blob"},{"path":"music/一路有你真好.srt","sha":"a10c5d580b45e5ff5327bf2ab17b9589e98043ba","size":2313,"type":"blob"},{"path":"music/下一趟還是我們.mp3","sha":"a01f322f5ae2e7ae9c273375feb057398fc2fc49","size":5582601,"type":"blob"},{"path":"music/下一趟還是我們.srt","sha":"964a58a781c2805b9aacc0058993ee1965208797","size":2612,"type":"blob"},{"path":"music/把十二個星期六，掛在聖誕樹上.mp3","sha":"b0c7bd90aa8930e32de8d013f4769a8fe83a50bd","size":7761801,"type":"blob"},{"path":"music/把十二個星期六，掛在聖誕樹上.srt","sha":"7e4aaa53222620cd6ecab3dd1be64b7032dca445","size":7101,"type":"blob"},{"path":"music/有你同行的日子.mp3","sha":"1dad8038851e5d828519eb03a7afcfc9bff55532","size":5354505,"type":"blob"},{"path":"music/有你同行的日子.srt","sha":"8b8ebc53abecde13fd1d9bc93c7a02772c1ee501","size":2316,"type":"blob"},{"path":"music/歲月裡的浪漫.mp3","sha":"41ea9edb10637a0403be729dd03e0935f2832797","size":5436825,"type":"blob"},{"path":"music/歲月裡的浪漫.srt","sha":"5be0973142ccb1bb905cac0b8616e24d26aed59d","size":2372,"type":"blob"},{"path":"music/牽著你去旅行.mp3","sha":"ea3fb5a36c700147bd1196a3d145ce4eb1e27155","size":5437809,"type":"blob"},{"path":"music/牽著你去旅行.srt","sha":"d5d9eeb550597d03cfc339f400635d76f822f1de","size":2791,"type":"blob"}];
@@ -370,6 +372,9 @@ function merged(){
  return [...localList,...onlineList.filter(t=>!names.has(stem(t.file.path)))];
 }
 let saved=[],busy=false,available=false,excluded=new Set();
+const autoOfflineKey='ai1-auto-offline-v1';
+let autoEnabled=false,lastAutoCheck=0;
+try{autoEnabled=localStorage.getItem(autoOfflineKey)==='1'}catch{}
 const supported=!desktop&&window.location?.protocol==='https:'&&'serviceWorker' in navigator&&'caches' in window;
 // Keep both former page scopes and the shared offline library in place.
 const listenPage=supported && new URL(window.location.href).pathname.endsWith('/listen.html');
@@ -385,6 +390,8 @@ function offlineUI(){
  $('removeOffline').hidden=mode!=='offline'||!active;
  $('removeOffline').disabled=busy;
  $('saveOffline').disabled=busy||!available;
+ $('autoOffline').setAttribute('aria-pressed',String(autoEnabled));
+ $('autoOffline').textContent='自動更新：'+(autoEnabled?'開啟':'關閉');
  $('restoreOne').hidden=!(mode==='cloud'&&active&&excluded.has(active.file.path));
  $('restoreOne').disabled=busy||!available;
  $('saveOffline').textContent=saved.length||excluded.size?'更新離線歌單':'儲存離線歌單';
@@ -392,11 +399,11 @@ function offlineUI(){
 async function restore(){
  const c=await library(),r=await c.match(indexKey());
  const data=r?await r.json():{tracks:[],excluded:[]};
- const ready=[];
+ const ready=[], previous=new Map(saved.flatMap(t=>assets(t).filter(f=>f.local).map(f=>[f.sha,f.local])));
  for(const t of data.tracks){
   for(const f of assets(t)){
    const hit=await c.match(mediaKey(f));
-   if(hit)f.local=await hit.blob();
+   if(hit)f.local=previous.get(f.sha)||await hit.blob();
   }
   if(t.file.local){if(!t.sub?.local)t.sub=null;if(!t.cover?.local)t.cover=null;ready.push(t)}
  }
@@ -452,10 +459,57 @@ async function modify(remove,readd=false){
  }catch(e){$('savedStatus').textContent=e.message==='verify'?'暫時無法核對新歌，已保留原本的離線歌單。':'未完成，請確認網路及儲存空間後再試。'}
  finally{busy=false;offlineUI()}
 }
+// Opt-in per browser. Only add new verified MP3/SRT pairs; never remove older offline copies.
+async function maybeAutoSync(force=false){
+ if(!supported||!autoEnabled||!available||!navigator.onLine||document.hidden||busy||catalogState!=='ready')return;
+ if(!force&&Date.now()-lastAutoCheck<60000)return;
+ lastAutoCheck=Date.now();
+ const occupied=new Set(saved.map(t=>stem(t.file.path)));
+ const skip=new Set(excluded),add=[];
+ for(const t of onlineList){
+  if(!/^music\/[^/]+\.mp3$/i.test(t.file.path)||!t.sub||dir(t.sub.path)!=='music/'||skip.has(t.file.path)||occupied.has(stem(t.file.path)))continue;
+  const {file,sub,cover,title,ambiguous}=t;
+  add.push({file,sub,cover,source:'離線',key:'離線:'+file.path,title,ambiguous});
+  occupied.add(stem(file.path));
+ }
+ if(!add.length)return;
+ busy=true;offlineUI();
+ try{
+  const cache=await library(),next=saved.slice();
+  for(const [i,t] of add.entries()){
+   if(!autoEnabled)break;
+   $('savedStatus').textContent='自動儲存 '+(i+1)+' / '+add.length+' · '+t.title;
+   for(const f of assets(t)){
+    const key=mediaKey(f);
+    if(await cache.match(key))continue;
+    const blob=await fetchMedia(f,'blob',90000);
+    if(!blob.size||blob.size!==f.size)throw Error('size');
+    await cache.put(key,new Response(blob,{headers:{'Content-Type':isMusic(f.path)?'audio/mpeg':blob.type||'application/octet-stream'}}));
+   }
+   next.push(t);
+  }
+  if(next.length>saved.length)await writeIndex(next,skip);
+  $('savedStatus').textContent='已儲存 '+saved.length+' 首'+(autoEnabled?' · 自動更新':'');
+ }catch{ $('savedStatus').textContent='自動更新尚未完成，已保留原離線歌單。下次連網再試。' }
+ finally{busy=false;offlineUI()}
+}
+function checkAutoCatalog(){
+ if(!supported||!autoEnabled||!available||!navigator.onLine||document.hidden||busy||Date.now()-lastAutoCheck<60000)return;
+ refresh();
+}
 async function bootOffline(){
  $('offlinePanel').hidden=false;$('offlineMode').hidden=false;offlineUI();
  $('offlineMode').onclick=()=>selectMode('offline');
  $('saveOffline').onclick=()=>modify(false);$('restoreOne').onclick=()=>modify(false,true);
+ $('autoOffline').onclick=()=>{
+  autoEnabled=!autoEnabled;
+  try{localStorage.setItem(autoOfflineKey,autoEnabled?'1':'0')}catch{}
+  offlineUI();
+  if(autoEnabled){lastAutoCheck=0;if(catalogState==='ready')maybeAutoSync(true);else refresh()}
+ };
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkAutoCatalog()});
+ window.addEventListener('online',checkAutoCatalog);
+ setInterval(checkAutoCatalog,180000);
  $('removeOffline').onclick=()=>modify(true);
  try{
   await restore();
@@ -464,7 +518,7 @@ async function bootOffline(){
   const reg=await navigator.serviceWorker.register('./'+entry+'-sw.js',{scope:'./'+entry+'.html',updateViaCache:'none'});
   if(!reg.active)await Promise.race([navigator.serviceWorker.ready,new Promise((_,fail)=>setTimeout(fail,18000))]);
   available=!!(await (await caches.open(shellCache)).match(new URL(entry+'.html',location.href).href));
-  if(!available)throw Error();offlineUI();
+  if(!available)throw Error();offlineUI();if(autoEnabled)maybeAutoSync(true);
  }catch{ $('savedStatus').textContent='離線儲存尚未就緒，請連網後重新開啟。' }
 }
 function markMode(){
@@ -876,6 +930,7 @@ async function refresh(){
  }finally{
   pendingCatalog=false;
   $('refresh').disabled=false;$('refresh').classList.remove('busy');syncMenu();
+  if(catalogState==='ready')maybeAutoSync();
  }
 }
 function importFiles(fileList){
