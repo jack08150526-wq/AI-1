@@ -344,10 +344,10 @@ body.focus #expand{color:var(--gold)}
 <script>
 'use strict';
 (() => {
-const VERSION = 'V4.4';
+const VERSION = 'V4.5';
 const OWNER = 'jack08150526-wq', REPO = 'AI-1', BRANCH = 'main';
 // This snapshot holds only the published playlist. MP3s are fetched on demand.
-const startFiles = [{"path":"music/一路有你真好.mp3","sha":"86d7291af44bf3530d203427fe7c891cfb5b4dc6","size":5455833,"type":"blob"},{"path":"music/一路有你真好.srt","sha":"a10c5d580b45e5ff5327bf2ab17b9589e98043ba","size":2313,"type":"blob"},{"path":"music/下一趟還是我們.mp3","sha":"a01f322f5ae2e7ae9c273375feb057398fc2fc49","size":5582601,"type":"blob"},{"path":"music/下一趟還是我們.srt","sha":"964a58a781c2805b9aacc0058993ee1965208797","size":2612,"type":"blob"},{"path":"music/把十二個星期六，掛在聖誕樹上.mp3","sha":"b0c7bd90aa8930e32de8d013f4769a8fe83a50bd","size":7761801,"type":"blob"},{"path":"music/把十二個星期六，掛在聖誕樹上.srt","sha":"7e4aaa53222620cd6ecab3dd1be64b7032dca445","size":7101,"type":"blob"},{"path":"music/有你同行的日子.mp3","sha":"1dad8038851e5d828519eb03a7afcfc9bff55532","size":5354505,"type":"blob"},{"path":"music/有你同行的日子.srt","sha":"8b8ebc53abecde13fd1d9bc93c7a02772c1ee501","size":2316,"type":"blob"},{"path":"music/歲月裡的浪漫.mp3","sha":"41ea9edb10637a0403be729dd03e0935f2832797","size":5436825,"type":"blob"},{"path":"music/歲月裡的浪漫.srt","sha":"5be0973142ccb1bb905cac0b8616e24d26aed59d","size":2372,"type":"blob"},{"path":"music/牽著你去旅行.mp3","sha":"ea3fb5a36c700147bd1196a3d145ce4eb1e27155","size":5437809,"type":"blob"},{"path":"music/牽著你去旅行.srt","sha":"d5d9eeb550597d03cfc339f400635d76f822f1de","size":2791,"type":"blob"}];
+const startFiles = [{"path":"music/一路有你真好.mp3","sha":"86d7291af44bf3530d203427fe7c891cfb5b4dc6","size":5455833,"type":"blob"},{"path":"music/一路有你真好.srt","sha":"a10c5d580b45e5ff5327bf2ab17b9589e98043ba","size":2313,"type":"blob"},{"path":"music/下一趟還是我們.mp3","sha":"a01f322f5ae2e7ae9c273375feb057398fc2fc49","size":5582601,"type":"blob"},{"path":"music/下一趟還是我們.srt","sha":"964a58a781c2805b9aacc0058993ee1965208797","size":2612,"type":"blob"},{"path":"music/愛情最美的樣子.mp3","sha":"ae0c84a5af9c1230e66ff892466ba21c4cc3e110","size":6419721,"type":"blob"},{"path":"music/愛情最美的樣子.srt","sha":"3dce768b7dfc9940bf6a4ec1a51946be72071fa1","size":3116,"type":"blob"},{"path":"music/愛是慈悲.mp3","sha":"2579e7acd91ff1dba02f9d1cb9dc47f25ac46f43","size":5044617,"type":"blob"},{"path":"music/愛是慈悲.srt","sha":"b581492a1d1cfb0581b7947ee7ae2b4d4c8cdfc5","size":3436,"type":"blob"},{"path":"music/我們一起看世界.mp3","sha":"821e16c24750785abfd1d057a2acea557929e3f1","size":5679033,"type":"blob"},{"path":"music/我們一起看世界.srt","sha":"5fded4dcbbaa6ab41e9775464dcb7ae53bd0c341","size":2393,"type":"blob"},{"path":"music/把十二個星期六，掛在聖誕樹上.mp3","sha":"b0c7bd90aa8930e32de8d013f4769a8fe83a50bd","size":7761801,"type":"blob"},{"path":"music/把十二個星期六，掛在聖誕樹上.srt","sha":"7e4aaa53222620cd6ecab3dd1be64b7032dca445","size":7101,"type":"blob"},{"path":"music/有你同行的日子.mp3","sha":"1dad8038851e5d828519eb03a7afcfc9bff55532","size":5354505,"type":"blob"},{"path":"music/有你同行的日子.srt","sha":"8b8ebc53abecde13fd1d9bc93c7a02772c1ee501","size":2316,"type":"blob"},{"path":"music/歲月裡的浪漫.mp3","sha":"41ea9edb10637a0403be729dd03e0935f2832797","size":5436825,"type":"blob"},{"path":"music/歲月裡的浪漫.srt","sha":"5be0973142ccb1bb905cac0b8616e24d26aed59d","size":2372,"type":"blob"},{"path":"music/牽著你去旅行.mp3","sha":"ea3fb5a36c700147bd1196a3d145ce4eb1e27155","size":5437809,"type":"blob"},{"path":"music/牽著你去旅行.srt","sha":"d5d9eeb550597d03cfc339f400635d76f822f1de","size":2791,"type":"blob"},{"path":"music/身邊還是你.mp3","sha":"d7058bde4d5f00448235a85e4bfaa2b387de9914","size":5341833,"type":"blob"},{"path":"music/身邊還是你.srt","sha":"50c981fea235aef2638f41df35be6a872b02eaa0","size":2598,"type":"blob"}];
 const api = 'https://api.github.com/repos/' + OWNER + '/' + REPO;
 const raw = 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/';
 const $ = id => document.getElementById(id);
@@ -362,6 +362,7 @@ const compact = matchMedia('(prefers-reduced-motion: reduce)');
 const localFiles = new Map();
 const desktop=window.location?.hostname==='127.0.0.1' && /^\/[a-f0-9]{48}\/$/.test(window.location.pathname);
 let mode=desktop?'mix':'cloud', diskFiles=[], diskState='', scanning=false;
+let diskSignature=null,lastDiskCheck=0,lastCatalogCheck=0;
 function localCatalog(){
  const map=new Map(diskFiles.map(f=>[f.path,f]));
  for(const [path,file] of localFiles)map.set(path,file);
@@ -464,13 +465,16 @@ async function maybeAutoSync(force=false){
  if(!supported||!autoEnabled||!available||!navigator.onLine||document.hidden||busy||catalogState!=='ready')return;
  if(!force&&Date.now()-lastAutoCheck<60000)return;
  lastAutoCheck=Date.now();
- const occupied=new Set(saved.map(t=>stem(t.file.path)));
+ const occupied=new Map(saved.map(t=>[stem(t.file.path),t]));
  const skip=new Set(excluded),add=[];
  for(const t of onlineList){
-  if(!/^music\/[^/]+\.mp3$/i.test(t.file.path)||!t.sub||dir(t.sub.path)!=='music/'||skip.has(t.file.path)||occupied.has(stem(t.file.path)))continue;
+  if(!/^music\/[^/]+\.mp3$/i.test(t.file.path)||!t.sub||dir(t.sub.path)!=='music/'||skip.has(t.file.path))continue;
+  const old=occupied.get(stem(t.file.path));
+  if(old&&(old.sub||old.file.sha!==t.file.sha||old.file.path!==t.file.path))continue;
   const {file,sub,cover,title,ambiguous}=t;
-  add.push({file,sub,cover,source:'離線',key:'離線:'+file.path,title,ambiguous});
-  occupied.add(stem(file.path));
+  const item={file,sub,cover:cover||old?.cover,title,ambiguous,source:'離線',key:'離線:'+file.path};
+  if(old){item.file=old.file}
+  add.push(item);occupied.set(stem(file.path),item);
  }
  if(!add.length)return;
  busy=true;offlineUI();
@@ -486,16 +490,30 @@ async function maybeAutoSync(force=false){
     if(!blob.size||blob.size!==f.size)throw Error('size');
     await cache.put(key,new Response(blob,{headers:{'Content-Type':isMusic(f.path)?'audio/mpeg':blob.type||'application/octet-stream'}}));
    }
-   next.push(t);
+   const existing=next.findIndex(old=>old.file.path===t.file.path&&old.file.sha===t.file.sha);
+   if(existing>=0)next[existing]=t;else next.push(t);
   }
-  if(next.length>saved.length)await writeIndex(next,skip);
+  if(next.some((t,i)=>t!==saved[i])||next.length!==saved.length)await writeIndex(next,skip);
   $('savedStatus').textContent='已儲存 '+saved.length+' 首'+(autoEnabled?' · 自動更新':'');
  }catch{ $('savedStatus').textContent='自動更新尚未完成，已保留原離線歌單。下次連網再試。' }
  finally{busy=false;offlineUI()}
 }
-function checkAutoCatalog(){
- if(!supported||!autoEnabled||!available||!navigator.onLine||document.hidden||busy||Date.now()-lastAutoCheck<60000)return;
- refresh();
+// A visible online player refreshes its cloud catalog regardless of the offline-save toggle.
+function checkAutoCatalog(force=false){
+ if(document.hidden||!navigator.onLine||busy||pendingCatalog)return;
+ if(!force && Date.now()-lastCatalogCheck<120000)return;
+ if(mode!=='disk')refresh();
+}
+function checkDesktopFolder(force=false){
+ if(!desktop||document.hidden||scanning||mode==='cloud')return;
+ if(force||Date.now()-lastDiskCheck>=15000)scan();
+}
+function startCatalogWatch(){
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkDesktopFolder();checkAutoCatalog()}});
+ window.addEventListener('focus',()=>{checkDesktopFolder();checkAutoCatalog()});
+ window.addEventListener('online',()=>checkAutoCatalog(true));
+ setInterval(checkAutoCatalog,180000);
+ if(desktop)setInterval(checkDesktopFolder,20000);
 }
 async function bootOffline(){
  $('offlinePanel').hidden=false;$('offlineMode').hidden=false;offlineUI();
@@ -507,9 +525,7 @@ async function bootOffline(){
   offlineUI();
   if(autoEnabled){lastAutoCheck=0;if(catalogState==='ready')maybeAutoSync(true);else refresh()}
  };
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkAutoCatalog()});
- window.addEventListener('online',checkAutoCatalog);
- setInterval(checkAutoCatalog,180000);
+
  $('removeOffline').onclick=()=>modify(true);
  try{
   await restore();
@@ -530,17 +546,20 @@ function markMode(){
 }
 async function scan(){
  if(!desktop||scanning)return;
- scanning=true;diskState='正在讀取固定資料夾…';markMode();
+ scanning=true;lastDiskCheck=Date.now();
+ if(diskSignature===null){diskState='正在讀取固定資料夾…';markMode()}
+ let changed=false;
  try{
   const res=await fetch('list',{cache:'no-store'});
   if(!res.ok)throw Error();
   const data=await res.json();
-  diskFiles=data.files.filter(f=>/^files\/[0-9a-f]{64}$/.test(f.url)).map(f=>({...f,desktop:true,sha:f.url+':'+f.modified}));
-  localCatalog();
+  const next=data.files.filter(f=>/^files\/[0-9a-f]{64}$/.test(f.url)).map(f=>({...f,desktop:true,sha:f.url+':'+f.modified}));
+  const signature=JSON.stringify(next.map(f=>[f.path,f.url,f.modified,f.size]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
+  if(signature!==diskSignature){diskFiles=next;localCatalog();diskSignature=signature;changed=true}
   diskState=(data.folder||'尚未設定固定資料夾')+(data.skipped?' · 略過 '+data.skipped+' 個項目':'');
   $('version').textContent=VERSION+' · '+(data.updated?'已檢查更新':'離線備用版');
  }catch{diskState='無法讀取固定資料夾，請確認磁碟及啟動視窗。'}
- finally{scanning=false;syncMenu()}
+ finally{scanning=false;if(changed)syncMenu();else report()}
 }
 function selectMode(m){
  mode=m;syncMenu();
@@ -912,7 +931,7 @@ function syncMenu(prefer=null){
 }
 async function refresh(){
  if(pendingCatalog)return;
- pendingCatalog=true;catalogState='loading';report();
+ pendingCatalog=true;lastCatalogCheck=Date.now();catalogState='loading';report();
  $('refresh').disabled=true;$('refresh').classList.add('busy');
  try{
   const tree=await fetchTree();
@@ -1192,6 +1211,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(!desktop && (!supported||navigator.onLine!==false))onlineList=pair(startFiles,'GitHub');
  try{audio.volume=.85}catch{}
  updateVolume();syncMenu();
+ startCatalogWatch();
  if(desktop){catalogState='idle';scan();refresh()}else {
   if(supported){bootOffline();window.addEventListener('offline',()=>{if(mode==='cloud'&&saved.length)selectMode('offline')})}
   if(!supported||navigator.onLine!==false)refresh();else{catalogState='error';catalogNote='目前離線';report()}
