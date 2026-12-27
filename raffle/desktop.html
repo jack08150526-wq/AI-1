@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>抽獎系統</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#272448;background:radial-gradient(ellipse at 50% 30%,#fffbec,transparent 53%),#f3f1fc;font:16px system-ui,"Microsoft JhengHei",sans-serif;min-height:100vh}
+button,input{font:inherit;color:inherit;min-width:0}
+button{cursor:pointer;border:none;background:#eeebff;color:#503aaa;border-radius:12px;padding:9px 13px;font-weight:700;transition:.15s}
+button:enabled:hover{filter:brightness(.95);transform:translateY(-1px)}
+button:disabled{opacity:.56;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #df7717}
+header,.row,h2,form,li,.controls,.track{display:flex;align-items:center;gap:9px}
+header{background:#fff;border-bottom:1px solid #e7e3f6;padding:13px 3%;gap:14px}
+h1{font-size:clamp(19px,2vw,30px);margin:0;letter-spacing:.02em}
+h1 span{color:#6343ce}
+header button{margin-left:auto;white-space:nowrap}
+.logo{flex:none;width:44px;height:44px;border-radius:50%;background:repeating-conic-gradient(#7451d4 0 45deg,#ffce62 45deg 90deg,#ff888c 90deg 135deg,#55cab6 135deg 180deg);border:4px solid #35285e;box-shadow:inset 0 0 0 2px white;display:grid;place-items:center}
+.logo:after{content:"";width:12px;height:12px;border-radius:50%;background:white;border:3px solid #35285e}
+main{max-width:1630px;margin:auto;padding:22px 2%;display:grid;grid-template-columns:minmax(250px,22%) minmax(0,1fr) minmax(220px,20%);gap:20px;align-items:start}
+aside,.controls,dialog{background:white;border-radius:22px;border:1px solid #e6e1f5;box-shadow:0 8px 30px #4135680d;overflow:hidden}
+h2{font-size:21px;margin:0;padding:17px;border-bottom:1px solid #efedf7}
+svg{width:26px;height:26px;flex:none}
+small{font-size:15px;background:#edeaff;color:#583bb8;border-radius:20px;padding:3px 10px;white-space:nowrap}
+#countWin{background:#fff1ce;color:#8a5000}
+#fold{margin-left:auto;padding:5px 9px}
+form{padding:14px 13px 6px}
+input:not([type=range]){border:1px solid #d7d1e9;border-radius:10px;padding:10px;width:100%}
+form button{white-space:nowrap;flex:none;padding:9px}form input{flex:1}
+ul,ol{margin:0;padding:5px 12px 13px;overflow:auto;max-height:calc(100dvh - 265px);min-height:160px}
+li{padding:6px;border-bottom:1px solid #f1eff8;font-size:18px;font-weight:600;overflow-wrap:anywhere}
+li b{font:700 15px system-ui;color:#694eb7;background:#f0edfc;padding:4px 7px;border-radius:8px;flex:none}
+li button{margin-left:auto;background:transparent;color:#756f89;font-size:21px;padding:1px 9px}
+li button:hover{background:#ffe4e4;color:#ad2020}
+ol{max-height:calc(100dvh - 205px);padding-top:12px}
+ol li{padding:13px 9px}
+ol li:first-child{background:#fff5d9;border-radius:12px}
+ol b{background:#ffedb5;color:#844200}
+#empty{text-align:center;color:#716b87;padding:42px 4px 52px}
+#empty svg,dialog svg{width:100px;height:100px;display:block;margin:0 auto 14px}
+section{text-align:center;min-width:0;position:relative}
+.stage{position:relative;margin:8px auto 18px;width:min(100%,max(415px,calc(100dvh - 275px)),780px);aspect-ratio:1;container-type:inline-size}
+canvas{width:100%;height:100%;display:block;border-radius:50%;box-shadow:0 8px 0 #30204f,0 17px 28px #32214d33;will-change:transform}
+.pin{position:absolute;top:-3.5%;left:46.65%;width:6.7%;height:9.6%;transform-origin:center 24%;filter:drop-shadow(0 3px 2px #33234e55)}
+.hub{position:absolute;inset:36%;background:#fff;border:1cqw solid #403071;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;box-shadow:0 4px 10px #21134735;font-size:3.1cqw;font-weight:700;color:#65578d}
+output{font:bold 7.2cqw/1.2 Arial;color:#322555;font-variant-numeric:tabular-nums}
+.controls{padding:14px;justify-content:center;flex-wrap:wrap;max-width:760px;margin:auto;gap:14px}
+#seconds{width:85px;font-size:20px;font-weight:bold;text-align:center;padding:10px 3px}
+.primary{background:linear-gradient(120deg,#734ee2,#5132bb);color:white;padding:12px 22px;font-size:21px;box-shadow:0 4px 0 #392285}
+.track{flex-direction:column;gap:6px}
+.track button{padding:7px 10px}
+.track button[aria-pressed=true]{background:#49339c;color:white}
+input[type=range]{width:106px;accent-color:#6945c9;margin:0}
+#hint{color:#665d7e;margin:10px 0;font-size:15px}
+#expand{display:none}
+.folded #left{display:none}
+.folded #expand{display:block;margin:0 auto 16px}
+main.folded{grid-template-columns:1fr minmax(250px,23%)}
+dialog{position:fixed;inset:0;margin:auto;z-index:5;text-align:center;color:inherit;width:min(420px,92%);padding:35px 18px;background:linear-gradient(#fff3cc,white);overflow:visible}
+dialog::backdrop{background:#1b123c99}
+dialog[open]{animation:pop .45s ease-out}
+dialog strong{display:block;font-size:clamp(30px,7vw,48px);overflow-wrap:anywhere;margin:12px 0 24px}
+dialog i{position:fixed;top:-20px;width:10px;height:20px;pointer-events:none;animation:fall 2s ease-in forwards}
+@keyframes pop{from{opacity:0;scale:.6}70%{scale:1.06}}
+@keyframes fall{to{transform:translate(var(--x),110vh) rotate(750deg)}}
+@media(max-width:1100px){main{gap:12px;grid-template-columns:230px minmax(0,1fr) 205px}h2{padding:12px;font-size:18px}.controls{gap:10px}.controls>.row{width:100%;justify-content:center}}
+@media(max-width:850px){main,main.folded{display:flex;flex-direction:column;align-items:stretch;padding:14px}section{order:-1}.stage{max-width:550px}header{gap:8px}.logo{width:34px;height:34px}header button{font-size:14px;padding:8px}ul,ol{max-height:390px}.primary{padding:11px 16px}.controls{padding:12px 6px}}
+@media(prefers-reduced-motion:reduce){dialog[open],dialog i{animation:none}}
+[hidden]{display:none!important}
+@media(max-width:430px){header{gap:5px;padding:10px 8px}h1{font-size:17px;overflow-wrap:anywhere}h1 span{display:block}.row{gap:6px;flex-wrap:wrap}header button{flex:none}.stage{margin-top:12px}}
+#rename{margin:0;flex:none;font-size:14px;padding:7px 9px}h1{overflow-wrap:anywhere}#list li{gap:5px;padding:5px 1px}
+#list .edit{color:#503aaa;background:#eeebff;padding:6px 8px;font-size:15px;white-space:nowrap}
+#list .edit+button{margin-left:0;padding:3px 7px}
+#editor{background:white;animation:none;padding:22px}
+#editor form{display:grid;gap:16px;padding:0}
+#editor label{font-size:21px;font-weight:bold}
+#editor .row{justify-content:center}
+#editor input{font-size:19px}
+#tools,#pager{display:flex;justify-content:center;align-items:center;gap:6px;padding:6px}
+#tools button,#pager button{font-size:15px;padding:8px}
+#openImport,#apply{background:#6041c6;color:white}
+#importer{width:min(550px,96%);max-height:94dvh;overflow:auto;background:white;text-align:left;padding:20px;animation:none}
+#importer h2{padding:0 0 12px}
+#importer p{margin:9px 0;line-height:1.55}
+#importer textarea,#importer select,#pick{font:inherit;width:100%;padding:10px;border:1px solid #d7d1e9;border-radius:9px;margin:5px 0 10px}
+#sample,#summary{overflow-wrap:anywhere}
+#sample{font-size:15px;color:#514684;background:#f6f4ff;padding:9px;border-radius:10px}
+#importer .row{justify-content:flex-end}
+#live{font-size:21px;color:#503aaa;font-weight:bold;overflow-wrap:anywhere;margin-bottom:12px}
+#count{padding:3px 5px}#left h2{flex-wrap:wrap;gap:5px}
+#list{max-height:max(220px,calc(100dvh - 355px))}
+
+#views{display:flex;justify-content:center;gap:4px;background:#e7e1fa;padding:4px;width:fit-content;margin:0 auto 19px;border-radius:16px}
+#views button{background:transparent;font-size:16px;padding:9px 14px}
+#views [aria-pressed=true]{background:#5438b5;color:white;box-shadow:0 2px 5px #34248533}
+.stage{width:min(100%,max(385px,calc(100dvh - 338px)),740px)}
+#board{container-type:inline-size;position:relative;background:radial-gradient(ellipse at 50% 50%,#553c9e,#241952 75%);color:white;border-radius:26px;padding:20px 0;box-shadow:0 8px 0 #1a103a,0 15px 30px #30205230;border:4px solid #7252be;margin:0 auto 21px;max-width:clamp(400px,calc(145dvh - 570px),840px)}
+#board:before,#board:after{content:"";display:block;height:9px;background:radial-gradient(circle,#ffe5a2 3px,transparent 4px) center/24px 9px;margin:0 5%}
+#statusBar{display:flex;justify-content:space-between;align-items:center;margin:16px 6%;font-weight:bold;font-size:clamp(15px,3.5cqw,25px);gap:10px;flex-wrap:wrap}
+#timeLeft{font:700 clamp(24px,5cqw,42px) monospace;color:#ffdc83}
+#slot{height:48cqw;position:relative;overflow:hidden;mask-image:linear-gradient(transparent,black 24%,black 76%,transparent);margin-bottom:16px}
+#slot:before{content:"";position:absolute;inset:16cqw 3%;border-radius:3cqw;background:#ffc86519;border:2px solid #ffdc83}
+#strip{position:absolute;top:-16cqw;width:100%;will-change:transform}
+#strip div{height:16cqw;line-height:16cqw;color:#fff3d2;font-weight:800;white-space:nowrap}
+#options{margin-bottom:10px} @media(min-width:1101px) and (max-height:800px){#board{padding:10px 0}#statusBar{margin:8px 6%}#slot{margin-bottom:6px}#views{margin-bottom:12px}}#options label{font-weight:bold;color:#483392}#options input{width:18px;height:18px;vertical-align:middle;accent-color:#5438b5}
+#explain{margin:5px 0;font-size:15px;color:#554d70}
+#board #result{position:relative;background:none;color:white;border:0;box-shadow:none;width:100%;padding:0 12px 22px}
+#board #winner{color:#ffe498;font-size:clamp(36px,12cqw,108px);margin:8px 0 20px}
+#board #ok{background:#ffe198;color:#42256a}
+#board #result svg{width:clamp(55px,14cqw,105px);height:auto;aspect-ratio:1}
+@media(max-width:520px){#views button{font-size:15px;padding:8px 10px}#board{padding:14px 0}}
+
+#awardBar{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 auto 10px}
+#currentPrize{font:700 18px system-ui;color:#653b06;border:1px solid #efc276;background:#fff6db;padding:9px;border-radius:12px;min-width:0;max-width:65%}
+#setup{flex:none}
+#shortage{font-size:14px;color:#924006;margin-bottom:8px}
+#exportWins{margin:12px 5% 0;width:90%}
+#wins li{display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
+#wins b{grid-row:span 2}
+#wins em{font-style:normal;font-weight:700;font-size:16px;color:#935006;grid-column:2}
+#prizeLabel{display:block;font-size:26px;overflow-wrap:anywhere}
+#settings{width:min(540px,96%);max-height:92dvh;overflow:auto;background:white;padding:20px;text-align:left;animation:none}
+#settings h2{padding:0 0 13px}
+#settings p{font-size:15px;line-height:1.6}
+#prizeForm{display:block;padding:0}
+.pRow{display:grid;grid-template-columns:minmax(0,1fr) 24% 22%;gap:8px;align-items:center;margin:10px 0}
+.pRow button{padding:10px 2px}
+#settings .row{justify-content:flex-end}
+#settings .primary{font-size:17px;padding:10px 15px}
+#views{margin-bottom:10px}
+.stage{width:min(100%,max(330px,calc(100dvh - 390px)),740px)}
+@media(max-width:450px){#settings{padding:14px}.pRow{gap:4px}#settings input{padding:9px 4px}#currentPrize{font-size:16px}}
+
+#sessionBar{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:7px 10px;background:#faf9ff;border-bottom:1px solid #ddd8f5;font-size:14px;color:#28604e}
+#sessionBar button{padding:5px 10px;font-size:14px}
+#saveStatus.warn{color:#a12611;font-weight:bold}
+main{padding-top:12px}
+@media(min-width:851px){.stage{width:min(100%,max(325px,calc(100dvh - 425px)),740px)}}
+
+#groupTools,#groupNav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 auto 12px}
+#quantity,#customQty{font:inherit;font-weight:650;background:white;color:#43348b;border:1px solid #c9c1ea;padding:6px;border-radius:9px;width:auto}
+#customQty{width:86px}
+#actualQty{font-weight:bold;color:#503aaa}
+#result.multi{position:fixed;inset:0;margin:auto;width:min(760px,95vw);max-height:94dvh;overflow:auto;padding:18px;background:linear-gradient(145deg,#241948,#4b3291);color:#ffdc83;box-shadow:0 10px 70px #130d3d88;border:2px solid #ffe490}
+#result.multi svg{height:60px;width:60px;margin:0 auto 6px}
+#result.multi #winner{font-size:22px;margin:6px 0 12px;color:white}
+#groupGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 auto 14px;max-height:48dvh;overflow:auto}
+#groupGrid div{display:flex;align-items:center;gap:10px;background:#ffffff16;color:white;text-align:left;padding:10px;border-radius:10px;overflow-wrap:anywhere;font-size:clamp(18px,3vw,30px);font-weight:bold}
+#groupGrid span{color:#ffdf92;font-size:.75em;max-width:42%}
+#groupNav{color:white}
+#result.multi #ok{background:#ffe59d;color:#38235b}
+@media(max-width:550px){#groupGrid{grid-template-columns:1fr}#groupTools{font-size:15px;gap:5px}}
+
+#wins li{grid-template-columns:auto minmax(0,1fr) auto;gap:2px 6px}
+#wins input{grid-column:3;grid-row:1/3;width:22px;height:22px;margin:0;cursor:pointer;accent-color:#a83a31}
+#wins li:has(input:checked){background:#ffe7df;border-radius:10px}
+#replaceTools,#cancelLog{margin:10px 5%;font-size:15px;overflow-wrap:anywhere}
+#replaceHint{margin:5px 0;color:#655578}
+#reDraw{width:100%;background:#99352d;color:white}
+#unpick{display:block;margin:5px auto;padding:5px 10px}
+#cancelLog summary{cursor:pointer;color:#5437a9;font-weight:bold}
+#logRows{max-height:170px;overflow:auto}
+#logRows p{margin:7px 0}
+#drawNotice{color:#923316;font-weight:bold;margin:8px 0}
+@media(min-width:1101px){body:not(.showcase) #board{max-width:clamp(380px,calc(145dvh - 800px),840px)}body:not(.showcase) .stage{width:min(100%,max(300px,calc(100dvh - 485px)),740px)}}
+header{flex-wrap:wrap;gap:8px}
+header button{margin:0}
+#host{margin-left:auto}
+#screen{background:#5137b5;color:white}
+#showInfo{display:none}
+body.showcase,dialog#result[open]{
+ background:radial-gradient(ellipse at 50% 47%,#51357e 0%,transparent 60%),radial-gradient(ellipse at 5% 0%,#493296 0%,transparent 40%),linear-gradient(150deg,#181138,#100c2b 70%,#302059);
+ color:#fff
+}
+.showcase header{background:transparent;border:none;padding:1.4vh 2.5vw;color:#fff5df;min-height:8vh}
+.showcase header button{color:#f0eaff;background:#ffffff12;border:1px solid #ffffff36;font-weight:500}
+.showcase #rename,.showcase #reset,.showcase #sessionBar:not(:has(.warn)),.showcase main aside,.showcase main #expand,.showcase #views,.showcase #awardBar,.showcase #groupTools,.showcase #options,.showcase #hint,.showcase #shortage,.showcase #live,.showcase .controls .track,.showcase #drawNotice{display:none!important}
+.showcase main#layout{display:block;max-width:none;padding:0 1vw 1vh}
+.showcase section{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:89dvh}
+.showcase #showInfo{display:flex;justify-content:center;align-items:center;gap:2vw;flex-wrap:wrap;font-size:clamp(19px,3.1vmin,40px);color:#e5dcff;margin:0 auto 2vh;overflow-wrap:anywhere}
+#showPrize{color:#ffe09b;font-size:clamp(30px,5vmin,72px);line-height:1.18;letter-spacing:.06em}
+#showPrize:before,#showPrize:after{content:"✦";display:inline-block;vertical-align:middle;font-size:.55em;margin:0 .65em}
+.showcase .stage{width:min(94vw,67dvh);margin:1.5vh auto 2.5vh}
+.showcase #board{width:min(95vw,125dvh);max-width:none;margin:0 auto 2vh;padding:1.2vh 0;border:2px solid #ebc078;background:linear-gradient(180deg,#221742,#452676 50%,#221742);box-shadow:0 0 40px #ae88ee35}
+.showcase #board:before,.showcase #board:after{background-size:3.5vh 9px}
+.showcase #statusBar{display:none}
+.showcase #slot{margin:0}
+.showcase #slot:before{background:linear-gradient(90deg,#faaf4a15,#ffda7d24,#faaf4a15);box-shadow:0 0 30px #ffda7d18}
+.showcase .controls{background:none;border:0;box-shadow:none;padding:6px;overflow:visible}
+.showcase .controls>.row{font-size:0;gap:0}
+.showcase .controls label,.showcase .controls input{display:none}
+.showcase #draw,dialog#result #ok{background:linear-gradient(#ffe9ac,#ffcb68);color:#291942;font-size:clamp(18px,2.6vmin,34px);padding:1.2vh 3vw;box-shadow:0 4px 0 #b87627}
+.showcase #draw:disabled{opacity:.8}
+#showTime{font:700 1.4em/1 monospace;color:#ffdf9d}
+dialog#result[open]{width:100vw;max-width:none;height:100dvh;max-height:none;border:none;border-radius:0;padding:2vh 3vw;display:flex;align-items:center;flex-direction:column;justify-content:safe center;gap:1.5vh;margin:0;overflow:auto;animation:none}
+dialog#result[open]::before{content:"";position:fixed;inset:1.3vmin;border:1px solid #ffdf9259;border-radius:2vmin;pointer-events:none}
+dialog#result[open]>*:not(i){flex-shrink:0}
+dialog#result[open] svg{width:20vmin;height:20vmin;margin:0}
+dialog#result[open] #prizeLabel{font-size:clamp(26px,6vmin,90px);color:#ffe199;line-height:1.25;overflow-wrap:anywhere}
+dialog#result[open] #winner{font-size:min(18vmin,16vw);margin:2vh 0 6vh;line-height:1.2;color:white;overflow-wrap:anywhere;max-width:100%;text-shadow:0 5px 40px #fbc86445;animation:pop .4s ease-out}
+dialog#result.multi[open] svg{display:none}
+dialog#result.multi[open] #winner{font-size:clamp(18px,3.2vmin,48px);color:#fff2d9;margin:0}
+dialog#result.multi[open] #groupGrid{width:100%;max-height:65dvh;margin:0 auto;gap:1.2vh 1.6vw;padding:0 1vw}
+#result.multi #groupGrid div{justify-content:center;font-size:min(7.3vmin,7.7vh);line-height:1.25;min-height:11.7vh;padding:.6vh 1vw;gap:2vw;background:linear-gradient(110deg,#ffffff17,#fff2cf0f);border:1px solid #fcd89b52;border-radius:1.6vmin}
+#result.multi #groupGrid span{font:600 .7em monospace;color:#ffda87}
+#result.multi.pair #groupGrid div{font-size:min(9.5vmin,8vw);min-height:28vh}
+#result #groupNav{margin:0}
+#result #groupNav button{padding:5px 14px}
+#result i{opacity:.75}
+@media(max-width:700px){
+ header{justify-content:center}header h1{max-width:80vw}#host{margin-left:0}
+ .showcase header{justify-content:center}.showcase section{min-height:76dvh}
+ .showcase #showInfo{flex-direction:column;gap:12px;margin-bottom:4vh}
+ .showcase .controls{margin-top:3vh}
+ dialog#result.multi[open] #groupGrid{grid-template-columns:1fr 1fr;gap:1vh 2vw}
+ #result.multi #groupGrid div{flex-direction:column;gap:.3vh;font-size:7.4vw;min-height:10vh}
+ #result.multi.pair #groupGrid div{font-size:9vw}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .showcase .stage{width:min(56vh,80vw)}.showcase #board{width:100dvh}
+ .showcase header{padding:2px 10px}.showcase header button{padding:4px 8px}
+ #result.multi #groupGrid div{flex-direction:row;font-size:6vmin;min-height:10vh}
+ dialog#result.multi[open] #groupGrid{max-height:56dvh}
+}
+
+#project{background:#16695c;color:white}
+#projectionBar{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;padding:7px;color:#134839;background:#dcf5ec;font-weight:600}
+#projectionBar button{font-size:15px;background:white;color:#195b51;padding:6px 12px}
+#projectionBar #stopShow{color:#8b3b35}
+#holdResult{display:none}
+.linked #holdResult{display:inline-block;background:#edeaff;color:#382471}
+#resultActions{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px}
+.showcase #project,.showcase #projectionBar{display:none}
+.linked:not(.showcase) #result[open]{width:min(800px,92vw);height:auto;max-height:92dvh;margin:auto;border-radius:20px;padding:25px}
+.linked:not(.showcase) #result[open]::before{display:none}
+.linked:not(.showcase) #result #groupGrid div{min-height:7vh;font-size:clamp(19px,3.6vmin,38px)}
+.linked:not(.showcase) #result[open]:not(.multi) #winner{font-size:clamp(36px,9vmin,86px)}
+@media(max-width:650px){#projectionBar{font-size:14px}#project{font-size:14px}}
+</style>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="cup" viewBox="0 0 100 100">
+<g fill="none" stroke="#e49921" stroke-width="6"><path d="M29 23H11Q11 51 36 51M71 23H89Q89 51 64 51M50 54V77"/></g>
+<path fill="#ffcb48" d="M23 14H77Q77 63 50 64Q23 63 23 14M31 81Q50 61 69 81Z"/>
+<path fill="#fff9de" d="M50 21L55 32L67 33L58 41L60 52L50 46L40 52L42 41L33 33L45 32Z"/>
+<rect x="26" y="80" width="48" height="11" rx="4" fill="#524185"/>
+<path fill="#a58aed" d="M9 55L12 63L19 66L12 69L9 77L6 69L0 66L6 63M87 2L90 8L97 11L90 14L87 20L84 14L77 11L84 8"/>
+</symbol></svg>
+<header><div class="logo"></div><h1 id="heading">抽獎系統</h1><button id="rename">改名稱</button><button id="reset">↻ 重新開始</button><button id="host" aria-expanded="true">收合主持人介面</button><button id="project">開啟投影視窗</button><button id="screen">⛶ 全螢幕展示</button></header>
+<div id="sessionBar"><span role="status" id="saveStatus"></span>
+<button id="backup" title="包含姓名與得獎紀錄，請妥善保管">下載進度備份</button>
+<button id="loadEvent">載入備份</button><input id="loadFile" type="file" accept=".json" hidden>
+<button id="reloadEvent" hidden>重新整理</button><button id="recover" hidden>清除損壞進度</button></div>
+<div id="projectionBar" hidden><span id="projectStatus" role="status"></span><button id="pauseShow">暫停投影</button><button id="releaseShow">回到待抽畫面</button><button id="stopShow">關閉投影</button></div>
+<main id="layout">
+<aside id="left">
+<h2><svg viewBox="0 0 24 24" fill="none" stroke="#6945c9" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 4q7 3 0 7m1 3q5 1 5 7"/></svg>學員名單<small id="count"></small><button id="fold" aria-label="收合學員名單">«</button></h2>
+<form id="add"><input id="name" aria-label="新增學員姓名" placeholder="輸入學員姓名" required maxlength="100"><button id="plus">＋ 新增</button></form>
+<p id="demoAlert" style="margin:6px 13px;font-size:15px;color:#855018">目前含示範學員。正式抽獎請匯入名單，選「取代全部名單」。</p><div id="tools"><button id="openImport">匯入名單</button><button id="saveList">匯出 CSV</button></div>
+<div id="pager" hidden><button id="back">上一頁</button><span id="pages"></span><button id="forward">下一頁</button></div>
+<ul id="list"></ul></aside>
+<section>
+<button id="expand">展開學員名單 »</button>
+<div id="views" role="group" aria-label="抽獎顯示方式"><button id="auto">自動</button><button id="circleMode">輪盤</button><button id="ticker">跑馬燈</button></div>
+<div id="awardBar"><select id="currentPrize" aria-label="本輪獎項"></select><button id="setup">獎項設定</button></div>
+<div id="groupTools"><label for="quantity">每次抽出</label>
+<select id="quantity"><option value="1">1 名</option><option value="5">5 名</option><option value="10">10 名</option><option value="custom">自訂人數</option><option value="all">本獎全部</option></select>
+<input id="customQty" aria-label="自訂每次抽出人數" type="number" inputmode="numeric" min="1" max="9007199254740991" step="1" value="1" required hidden>
+<span id="actualQty" role="status"></span></div>
+<div id="drawNotice" hidden></div><div id="shortage" role="status"></div>
+<div id="showInfo"><strong id="showPrize"></strong><span id="showN"></span><span id="showTime"></span></div><div id="board" hidden>
+<div id="statusBar"><span id="total"></span><span>倒數 <span id="timeLeft">5.00</span> 秒</span></div>
+<div id="slot" aria-hidden="true"><div id="strip"></div></div>
+</div>
+<div id="options" hidden><label><input type="checkbox" id="allNames"> 每個姓名都跑過一遍</label><p id="explain"></p></div>
+<div class="stage" id="disk">
+<canvas id="wheel" width="1800" height="1800" role="img"></canvas>
+<div class="hub">倒數秒數<output id="clock" aria-live="off">5.00</output></div>
+<svg class="pin" id="pin" viewBox="0 0 60 86"><path d="M5 29A26 26 0 1 1 55 29L30 82Z" fill="#ff565f" stroke="white" stroke-width="4"/><circle cx="30" cy="24" r="10" fill="#fff2bb"/></svg>
+</div>
+<div id="live" hidden></div><div class="controls">
+<div class="row"><label for="seconds">倒數</label><input id="seconds" type="number" min="0.1" max="600" required step="0.01" value="5">秒<button class="primary" id="draw">隨機抽獎</button></div>
+<div class="track"><button id="music">♫ 播放音樂</button><input type="range" aria-label="音樂音量" id="mv" value="45"></div>
+<div class="track"><button id="sound">♪ 播放音效</button><input type="range" aria-label="拍手音量" id="sv" value="65"></div>
+</div>
+<p id="hint" role="status">按「播放音樂」選擇本機頒獎音樂，音效為拍手聲。</p>
+<input type="file" id="file" accept="audio/*,.mp3" hidden>
+<audio id="song" loop></audio>
+<audio id="clap" loop preload="none" src="https://cch98879.github.io/AI/拍手.mp3"></audio>
+</section>
+<aside><h2><svg><use href="#cup"/></svg>中獎名單<small id="countWin"></small></h2>
+<button id="exportWins">匯出中獎名單 Excel</button><div id="replaceTools" hidden><p id="replaceHint"></p><button id="reDraw">取消並補抽</button><button id="unpick" hidden>清除勾選</button></div>
+<details id="cancelLog" hidden><summary id="logTitle"></summary><div id="logRows"></div></details>
+<div id="empty"><svg><use href="#cup"/></svg>等待第一位幸運兒</div><ol id="wins"></ol></aside>
+</main>
+<dialog id="replaceCheck" aria-labelledby="confirmTitle" style="width:min(590px,94vw);max-height:88dvh;overflow:auto;padding:30px">
+<b style="font-size:26px" id="confirmTitle"></b><p style="font-size:24px;color:#922818;overflow-wrap:anywhere" id="missing"></p>
+<p>缺席者本次活動不再參加，其他人的中獎資格不變。</p>
+<div class="row" style="justify-content:center"><button id="goBack" autofocus>返回</button><button class="primary" id="goAgain">確認補抽</button></div></dialog>
+<dialog id="settings" aria-labelledby="prizeTitle"><h2 id="prizeTitle">獎項設定</h2>
+<form id="prizeForm">
+<p>選好獎項後，可在主畫面設定每次抽出人數。抽滿後依序換獎。已開獎的獎項可調整名額，名稱保留。移除全部獎項可恢復一般抽獎。</p>
+<div class="pRow"><b>獎項名稱</b><b>名額</b></div><div id="prizeRows"></div>
+<button type="button" id="newPrize">＋ 新增獎項</button><p id="awardInfo"></p>
+<div class="row"><button type="button" id="cancelSettings">取消</button><button class="primary">儲存設定</button></div>
+</form></dialog>
+<dialog id="result" aria-labelledby="winner"><svg><use href="#cup"/></svg><b id="prizeLabel"></b><strong id="winner"></strong><div id="groupGrid" hidden></div><div id="groupNav" hidden><button id="earlier">上一頁</button><span id="pageInfo"></span><button id="later">下一頁</button></div><div id="resultActions"><button id="holdResult">保留投影，回主控台</button><button class="primary" id="ok">回到轉盤</button></div></dialog>
+<dialog id="editor" aria-labelledby="editLabel">
+<form id="editForm">
+<label id="editLabel" for="editName">修改姓名</label>
+<input id="editName" required maxlength="100" autocomplete="off" autofocus>
+<div class="row"><button type="button" id="cancelEdit">取消</button><button class="primary">儲存</button></div>
+</form></dialog>
+<dialog id="importer" aria-labelledby="importTitle">
+<h2 id="importTitle">匯入抽獎名單</h2>
+<p>選擇檔案，或直接貼上試算表內容。資料只在本機處理。</p>
+<label>Excel（.xlsx 第一張工作表）、CSV、TSV 或 TXT
+<input type="file" id="pick" accept=".xlsx,.csv,.txt,.tsv"></label>
+<label>每行一人，可附編號。多欄資料請加「姓名」欄名。
+<textarea id="paste" rows="5" placeholder="編號,姓名&#10;01,王小明&#10;02,陳美華"></textarea></label>
+<label>匯入方式<select id="mode"><option value="append">追加到現有名單，保留中獎紀錄</option><option value="replace">取代全部名單，開始新活動</option></select></label>
+<p id="summary" role="status"></p><p id="sample"></p>
+<div class="row"><button id="dismiss">取消</button><button id="apply" disabled>確認匯入</button></div></dialog>
+<script>/* fflate
+MIT License
+
+Copyright (c) 2026 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.*/
+!function(f){typeof module!='undefined'&&typeof exports=='object'?module.exports=f():typeof define!='undefined'&&define.amd?define(f):(typeof self!='undefined'?self:this).fflate=f()}(function(){var _e={};"use strict";_e.deflate=xt,_e.deflateSync=zt,_e.inflate=St,_e.inflateSync=At,_e.gzip=Tt,_e.compress=Tt,_e.gzipSync=It,_e.compressSync=It,_e.gunzip=Ft,_e.gunzipSync=qt,_e.zlib=jt,_e.zlibSync=Gt,_e.unzlib=Bt,_e.unzlibSync=Ht,_e.gzip=Tt,_e.compress=Tt,_e.decompress=Vt,_e.decompressSync=Yt,_e.strToU8=tn,_e.strFromU8=nn,_e.zip=mn,_e.zipSync=bn,_e.unzip=Sn,_e.unzipSync=An;var t=(typeof module!='undefined'&&typeof exports=='object'?function(_f){"use strict";var e,t,r,n=";var __w=require('worker_threads');__w.parentPort.on('message',function(m){onmessage({data:m})}),postMessage=function(m,t){__w.parentPort.postMessage(m,t)},close=process.exit;self=global";try{e=require("worker_threads"),t=e.Worker,r=e.isMarkedAsUntransferable}catch(e){}_f.default=t?function(e,o,s,a){var u=!1,i=new t(e+n,{eval:!0}).on("error",function(e){return a(e,null)}).on("message",function(e){return a(null,e)}).on("exit",function(e){e&&!u&&a(Error("exited with code "+e),null)});return i.postMessage(s),i.postMessage=function(e,n){r&&n&&(n=n.filter(function(e){return!r(e)})),t.prototype.postMessage.call(i,e,n)},i.terminate=function(){return u=!0,t.prototype.terminate.call(i)},i}:function(e,t,r,n){setImmediate(function(){return n(Error("async operations unsupported - update to Node 12+ (or Node 10-11 with the --experimental-worker CLI flag)"),null)});var o=function(){};return{terminate:o,postMessage:o}};return _f}:function(_f){"use strict";var e={};_f.default=function(r,t,s,a){var n=new Worker(e[t]||(e[t]=URL.createObjectURL(new Blob([r+';addEventListener("error",function(e){e=e.error;postMessage({$e$:[e.message,e.code,e.stack]})})'],{type:"text/javascript"}))));return n.onmessage=function(e){var r=e.data,t=r.$e$;if(t){var s=Error(t[0]);s.code=t[1],s.stack=t[2],a(s,null)}else a(null,r)},n.postMessage(s),n};return _f})({}),n=Uint8Array,r=Uint16Array,e=Int32Array,i=new n([0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0,0,0,0]),o=new n([0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,0,0]),s=new n([16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]),a=function(t,n){for(var i=new r(31),o=0;o<31;++o)i[o]=n+=1<<t[o-1];var s=new e(i[30]);for(o=1;o<30;++o)for(var a=i[o];a<i[o+1];++a)s[a]=a-i[o]<<5|o;return{b:i,r:s}},u=a(i,2),h=u.b,f=u.r;h[28]=258,f[258]=28;for(var c=a(o,0),l=c.b,p=c.r,v=new r(32768),d=0;d<32768;++d){var g=(43690&d)>>1|(21845&d)<<1;v[d]=((65280&(g=(61680&(g=(52428&g)>>2|(13107&g)<<2))>>4|(3855&g)<<4))>>8|(255&g)<<8)>>1}var y=function(t,n,e){for(var i=t.length,o=0,s=new r(n);o<i;++o)t[o]&&++s[t[o]-1];var a,u=new r(n);for(o=1;o<n;++o)u[o]=u[o-1]+s[o-1]<<1;if(e){a=new r(1<<n);var h=15-n;for(o=0;o<i;++o)if(t[o])for(var f=o<<4|t[o],c=n-t[o],l=u[t[o]-1]++<<c,p=l|(1<<c)-1;l<=p;++l)a[v[l]>>h]=f}else for(a=new r(i),o=0;o<i;++o)t[o]&&(a[o]=v[u[t[o]-1]++]>>15-t[o]);return a},m=new n(288);for(d=0;d<144;++d)m[d]=8;for(d=144;d<256;++d)m[d]=9;for(d=256;d<280;++d)m[d]=7;for(d=280;d<288;++d)m[d]=8;var b=new n(32);for(d=0;d<32;++d)b[d]=5;var w=y(m,9,0),x=y(m,9,1),z=y(b,5,0),k=y(b,5,1),M=function(t){for(var n=t[0],r=1;r<t.length;++r)t[r]>n&&(n=t[r]);return n},S=function(t,n,r){var e=n/8|0;return(t[e]|t[e+1]<<8)>>(7&n)&r},A=function(t,n){var r=n/8|0;return(t[r]|t[r+1]<<8|t[r+2]<<16)>>(7&n)},D=function(t){return(t+7)/8|0},C=function(t,r,e){return(null==r||r<0)&&(r=0),(null==e||e>t.length)&&(e=t.length),new n(t.subarray(r,e))};_e.FlateErrorCode={UnexpectedEOF:0,InvalidBlockType:1,InvalidLengthLiteral:2,InvalidDistance:3,StreamFinished:4,NoStreamHandler:5,InvalidHeader:6,NoCallback:7,InvalidUTF8:8,InvalidExtraField:9,InvalidDate:10,FilenameTooLong:11,StreamFinishing:12,InvalidZipData:13,UnknownCompressionMethod:14,CommentTooLong:15};var T=["unexpected EOF","invalid block type","invalid length/literal","invalid distance","stream finished","no stream handler",,"no callback","invalid UTF-8 data","invalid extra field","date not in range 1980-2099","filename too long","stream finishing","invalid zip data","comment too long"],I=function(t,n,r){var e=Error(n||T[t]);if(e.code=t,Error.captureStackTrace&&Error.captureStackTrace(e,I),!r)throw e;return e},U=function(t,r,e,a){var u=t.length,f=a?a.length:0,c=8*u,p=!e,v=r.i,d=p||2!=v,g=r.f||0,m=r.p||0,b=r.b||0,w=r.l,z=r.d,T=r.m,U=r.n;if(!u||g&&!w)return p?new n(0):e.subarray(0,r.b||0);p&&(e=new n(3*u));var O=function(t){var r=e.length;if(t>r){var i=new n(Math.max(2*r,t));i.set(e),e=i}};do{if(!w){g=S(t,m,1);var F=S(t,m+1,3);if(m+=3,!F){var q=t[(V=D(m)+4)-4]|t[V-3]<<8,E=V+q;if(E>u){v&&I(0);break}d&&O(b+q),e.set(t.subarray(V,Math.min(E,V+e.length-b)),b),r.b=b+=q,r.p=m=8*E,r.f=g;continue}if(1==F)w=x,z=k,T=9,U=5;else if(2==F){var Z=S(t,m,31)+257,j=S(t,m+10,15)+4,G=Z+S(t,m+5,31)+1;m+=14;for(var $=new n(G),L=new n(19),B=0;B<j;++B)L[s[B]]=S(t,m+3*B,7);m+=3*j;var H=M(L),N=(1<<H)-1,P=y(L,H,1);for(B=0;B<G;){var V,Y=P[S(t,m,N)];if(m+=15&Y,(V=Y>>4)<16)$[B++]=V;else{var J=0,K=0;for(16==V?(K=3+S(t,m,3),m+=2,J=$[B-1]):17==V?(K=3+S(t,m,7),m+=3):18==V&&(K=11+S(t,m,127),m+=7);K--;)$[B++]=J}}var Q=$.subarray(0,Z),R=$.subarray(Z);T=M(Q),U=M(R),w=y(Q,T,1),z=y(R,U,1)}else I(1);if(m>c){v&&I(0);break}}d&&O(b+131072);for(var W=(1<<T)-1,X=(1<<U)-1,_=m;;_=m){var tt=(J=w[A(t,m)&W])>>4;if((m+=15&J)>c){v&&I(0);break}if(J||I(2),tt<256)e[b++]=tt;else{if(256==tt){_=m,w=null;break}var nt=tt-254;tt>264&&(nt=S(t,m,(1<<(it=i[B=tt-257]))-1)+h[B],m+=it);var rt=z[A(t,m)&X],et=rt>>4;if(rt||I(3),m+=15&rt,R=l[et],et>3){var it=o[et];R+=A(t,m)&(1<<it)-1,m+=it}if(m>c){v&&I(0);break}d&&O(b+131072);var ot=b+nt;if(b<R){var st=f-R,at=Math.min(R,ot);for(st+b<0&&I(3);b<at;++b)e[b]=a[st+b]}for(;b<ot;++b)e[b]=e[b-R]}}r.l=w,r.p=_,r.b=b,r.f=g,w&&(g=1,r.m=T,r.d=z,r.n=U)}while(!g&&(d||b<e.length));return b!=e.length&&p?C(e,0,b):e.subarray(0,b)},O=function(t,n,r){var e=n/8|0;t[e]|=r<<=7&n,t[e+1]|=r>>8},F=function(t,n,r){var e=n/8|0;t[e]|=r<<=7&n,t[e+1]|=r>>8,t[e+2]|=r>>16},q=function(t,e){for(var i=[],o=0;o<t.length;++o)t[o]&&i.push({s:o,f:t[o]});var s=i.length,a=i.slice();if(s<=1){var u=s&&i[0].s,h=new n(u+1);return h[u]=1,{t:h,l:1}}i.sort(function(t,n){return t.f-n.f}),i.push({s:-1,f:25001});var f=i[0],c=i[1],l=0,p=1,v=2;for(i[0]={s:-1,f:f.f+c.f,l:f,r:c};p!=s-1;)f=i[i[l].f<i[v].f?l++:v++],c=i[l!=p&&i[l].f<i[v].f?l++:v++],i[p++]={s:-1,f:f.f+c.f,l:f,r:c};var d=a[0].s;for(o=1;o<s;++o)a[o].s>d&&(d=a[o].s);var g=new r(d+1),y=E(i[p-1],g,0);if(y>e){o=0;var m=0,b=y-e,w=1<<b;for(a.sort(function(t,n){return g[n.s]-g[t.s]||t.f-n.f});o<s;++o){var x=a[o].s;if(!(g[x]>e))break;m+=w-(1<<y-g[x]),g[x]=e}for(m>>=b;m>0;){var z=a[o].s;g[z]<e?m-=1<<e-g[z]++-1:++o}for(;o>=0&&m;--o){var k=a[o].s;g[k]==e&&(--g[k],++m)}y=e}return{t:new n(g),l:y}},E=function(t,n,r){return-1==t.s?Math.max(E(t.l,n,r+1),E(t.r,n,r+1)):n[t.s]=r},Z=function(t){for(var n=t.length;n&&!t[--n];);for(var e=new r(++n),i=0,o=t[0],s=1,a=function(t){e[i++]=t},u=1;u<=n;++u)if(t[u]==o&&u!=n)++s;else{if(!o&&s>2){for(;s>138;s-=138)a(32754);s>2&&(a(s>10?s-11<<5|28690:s-3<<5|12305),s=0)}else if(s>3){for(a(o),--s;s>6;s-=6)a(8304);s>2&&(a(s-3<<5|8208),s=0)}for(;s--;)a(o);s=1,o=t[u]}return{c:e.subarray(0,i),n:n}},j=function(t,n){for(var r=0,e=0;e<n.length;++e)r+=t[e]*n[e];return r},G=function(t,n,r){var e=r.length,i=D(n+2);t[i]=e,t[i+1]=e>>8,t[i+2]=255^t[i],t[i+3]=255^t[i+1];for(var o=0;o<e;++o)t[i+o+4]=r[o];return 8*(i+4+e)},$=function(t,n,e,a,u,h,f,c,l,p,v){O(n,v++,e),++u[256];for(var d=q(u,15),g=d.t,x=d.l,k=q(h,15),M=k.t,S=k.l,A=Z(g),D=A.c,C=A.n,T=Z(M),I=T.c,U=T.n,E=new r(19),$=0;$<D.length;++$)++E[31&D[$]];for($=0;$<I.length;++$)++E[31&I[$]];for(var L=q(E,7),B=L.t,H=L.l,N=19;N>4&&!B[s[N-1]];--N);var P,V,Y,J,K=p+5<<3,Q=j(u,m)+j(h,b)+f,R=j(u,g)+j(h,M)+f+14+3*N+j(E,B)+2*E[16]+3*E[17]+7*E[18];if(l>=0&&K<=Q&&K<=R)return G(n,v,t.subarray(l,l+p));if(O(n,v,1+(R<Q)),v+=2,R<Q){P=y(g,x,0),V=g,Y=y(M,S,0),J=M;var W=y(B,H,0);for(O(n,v,C-257),O(n,v+5,U-1),O(n,v+10,N-4),v+=14,$=0;$<N;++$)O(n,v+3*$,B[s[$]]);v+=3*N;for(var X=[D,I],_=0;_<2;++_){var tt=X[_];for($=0;$<tt.length;++$)O(n,v,W[rt=31&tt[$]]),v+=B[rt],rt>15&&(O(n,v,tt[$]>>5&127),v+=tt[$]>>12)}}else P=w,V=m,Y=z,J=b;for($=0;$<c;++$){var nt=a[$];if(nt>255){var rt;F(n,v,P[257+(rt=nt>>18&31)]),v+=V[rt+257],rt>7&&(O(n,v,nt>>23&31),v+=i[rt]);var et=31&nt;F(n,v,Y[et]),v+=J[et],et>3&&(F(n,v,nt>>5&8191),v+=o[et])}else F(n,v,P[nt]),v+=V[nt]}return F(n,v,P[256]),v+V[256]},L=new e([65540,131080,131088,131104,262176,1048704,1048832,2114560,2117632]),B=new n(0),H=function(t,s,a,u,h,c){var l=null==c.z?t.length:c.z,v=new n(u+l+5*(1+Math.ceil(l/7e3))+h),d=v.subarray(u,v.length-h),g=c.l,y=7&(c.r||0),m=c.w||0;if(s){y&&(d[0]=c.r>>3);for(var b=L[s-1],w=b>>13,x=8191&b,z=(1<<a)-1,k=c.p||new r(32768),M=c.h||new r(z+1),S=Math.ceil(a/3),A=2*S,T=function(n){return(t[n]^t[n+1]<<S^t[n+2]<<A)&z},I=new e(25e3),U=new r(288),O=new r(32),F=0,q=0,E=c.i||0,Z=0,j=m;E+2<l;++E){var B=T(E),H=32767&E,N=M[B];if(k[H]=N,M[B]=H,m<=E){var P=l-E;if((F>7e3||Z>24576)&&(P>423||!g)){y=$(t,d,0,I,U,O,q,Z,j,E-j,y),Z=F=q=0,j=E;for(var V=0;V<286;++V)U[V]=0;for(V=0;V<30;++V)O[V]=0}var Y=2,J=0,K=x,Q=H-N&32767;if(P>2&&B==T(E-Q))for(var R=Math.min(w,P)-1,W=Math.min(32767,E),X=Math.min(258,P);Q<=W&&--K&&H!=N;){if(t[E+Y]==t[E+Y-Q]){for(var _=0;_<X&&t[E+_]==t[E+_-Q];++_);if(_>Y){if(Y=_,J=Q,_>R)break;var tt=Math.min(Q,_-2),nt=0;for(V=0;V<tt;++V){var rt=E-Q+V&32767,et=rt-k[rt]&32767;et>nt&&(nt=et,N=rt)}}}Q+=(H=N)-(N=k[H])&32767}if(J){I[Z++]=268435456|f[Y]<<18|p[J];var it=31&f[Y],ot=31&p[J];q+=i[it]+o[ot],++U[257+it],++O[ot],m=E+Y,++F}else I[Z++]=t[E],++U[t[E]]}}for(E=Math.max(E,m);E<l;++E)I[Z++]=t[E],++U[t[E]];y=$(t,d,g,I,U,O,q,Z,j,E-j,y),g||(c.r=7&y|d[y/8|0]<<3,y-=7,c.h=M,c.p=k,c.i=E)}else{var st=Math.max(l,m+g);for(E=m;E<st;E+=65535){var at=E+65535;at>=l&&(d[y/8|0]=g,at=l),y=G(d,y+1,t.subarray(E,at))}c.i=l}return C(v,0,u+D(y)+h)},N=function(){for(var t=new Int32Array(256),n=0;n<256;++n){for(var r=n,e=9;--e;)r=(1&r&&-306674912)^r>>>1;t[n]=r}return t}(),P=function(){var t=-1;return{p:function(n){for(var r=t,e=0;e<n.length;++e)r=N[255&r^n[e]]^r>>>8;t=r},d:function(){return~t}}},V=function(){var t=1,n=0;return{p:function(r){for(var e=t,i=n,o=0|r.length,s=0;s!=o;){for(var a=Math.min(s+2655,o);s<a;++s)i+=e+=r[s];e=(65535&e)+15*(e>>16),i=(65535&i)+15*(i>>16)}t=e,n=i},d:function(){return(255&(t%=65521))<<24|(65280&t)<<8|(255&(n%=65521))<<8|n>>8}}},Y=function(t,r,e,i,o){if(!o&&(o={l:1},r.dictionary)){var s=r.dictionary.subarray(-32768),a=new n(s.length+t.length);a.set(s),a.set(t,s.length),t=a,o.w=s.length}return H(t,null==r.level?6:r.level,null==r.mem?o.l?Math.ceil(1.5*Math.max(8,Math.min(13,Math.log(t.length)))):20:12+r.mem,e,i,o)},J=function(t,n){var r={};for(var e in t)r[e]=t[e];for(var e in n)r[e]=n[e];return r},K=function(t,n,r){for(var e=t(),i=""+t,o=i.slice(i.indexOf("[")+1,i.lastIndexOf("]")).replace(/\s+/g,"").split(","),s=0;s<e.length;++s){var a=e[s],u=o[s];if("function"==typeof a){n+=";"+u+"=";var h=""+a;if(a.prototype)if(-1!=h.indexOf("[native code]")){var f=h.indexOf(" ",8)+1;n+=h.slice(f,h.indexOf("(",f))}else for(var c in n+=h,a.prototype)n+=";"+u+".prototype."+c+"="+a.prototype[c];else n+=h}else r[u]=a}return n},Q=[],R=function(n,r,e,i,o){if(!Q[i]){for(var s="",a={},u=0;u<n.length;++u)s=K(n[u],s,a);Q[i]={c:s,e:a}}var h=J({},Q[i].e);return(0,t.default)(Q[i].c+";$x$="+e+";onmessage=function(e){for(var k in e.data)self[k]=e.data[k];"+r+"}",i,h,o)},W=function(){return[n,r,e,i,o,s,h,l,x,k,v,T,y,M,S,A,D,C,I,U,At,et,it]},X=function(){return[n,r,e,i,o,s,f,p,w,m,z,b,v,L,B,y,O,F,q,E,Z,j,G,$,D,C,H,Y,zt,et]},_=function(){return[lt,dt,ft,P,N]},tt=function(){return[pt,vt]},nt=function(){return[gt,ft,V]},rt=function(){return[yt]},et=function(t){return postMessage(t,[t.buffer])},it=function(t){return t&&{out:t.size&&new n(t.size),dictionary:t.dictionary}},ot=function(t,n,r,e,i,o){var s=R(r,"onmessage=$x$",e,i,function(t,n){s.terminate(),o(t,n)});return s.postMessage([t,n],n.consume?[t.buffer]:[]),function(){s.terminate()}},st=function(t,n,r,e,i,o,s){var a=0,u=R(t,"var s;onmessage=function(e){var m=e.data;Array.isArray(m)?m[0]?(s.push(m[0],m[1]),postMessage([m[0].length])):s.flush(m[1]):(s=$x$(m)).ondata=function(d,f){postMessage([d,f],[d.buffer])}}",e,i,function(t,r){n.ondata||I(5),t?(u.terminate(),n.ondata(t,null,null)):Array.isArray(r)?1==r.length?(n.queuedSize-=r[0],n.ondrain&&n.ondrain(r[0]),3!=a||n.queuedSize||u.terminate()):(r[1]&&(a|=2),n.ondata(t,r[0],r[1])):s(r)});u.postMessage(r),n.queuedSize=0,n.push=function(t,r){n.ondata||I(5),a&&n.ondata(I(4,0,1),null,null),n.queuedSize+=t.length,r&&(a|=1),u.postMessage([t,r],"[object ArrayBuffer]"==Object.prototype.toString.call(t.buffer)?[t.buffer]:[])},n.terminate=function(){u.terminate()},o&&(n.flush=function(t){u.postMessage([0,t])})},at=function(t,n){return t[n]|t[n+1]<<8},ut=function(t,n){return(t[n]|t[n+1]<<8|t[n+2]<<16|t[n+3]<<24)>>>0},ht=function(t,n){return ut(t,n)+4294967296*ut(t,n+4)},ft=function(t,n,r){for(;r;++n)t[n]=r,r>>>=8},ct=function(t,n,r){for(;r;++n)r-=t[n]=r%256,r/=256},lt=function(t,n){var r=n.filename;if(t[0]=31,t[1]=139,t[2]=8,t[8]=n.level<2?4:9==n.level?2:0,t[9]=3,0!=n.mtime&&ft(t,4,Math.floor(new Date(n.mtime||Date.now())/1e3)),r){t[3]=8;for(var e=0;e<=r.length;++e)t[e+10]=r.charCodeAt(e)}},pt=function(t){31==t[0]&&139==t[1]&&8==t[2]||I(6,"invalid gzip data");var n=t[3],r=10;4&n&&(r+=2+(t[10]|t[11]<<8));for(var e=(n>>3&1)+(n>>4&1);e>0;e-=!t[r++]);return r+(2&n)},vt=function(t){var n=t.length;return(t[n-4]|t[n-3]<<8|t[n-2]<<16|t[n-1]<<24)>>>0},dt=function(t){return 10+(t.filename?t.filename.length+1:0)},gt=function(t,n){var r=n.level,e=0==r?0:r<6?1:9==r?3:2;if(t[0]=120,t[1]=e<<6|(n.dictionary&&32),t[1]|=31-(t[0]<<8|t[1])%31,n.dictionary){var i=V();i.p(n.dictionary),ft(t,2,i.d())}},yt=function(t,n){return(8!=(15&t[0])||t[0]>>4>7||(t[0]<<8|t[1])%31)&&I(6,"invalid zlib data"),(t[1]>>5&1)==+!n&&I(6,"invalid zlib data: "+(32&t[1]?"need":"unexpected")+" dictionary"),2+(t[1]>>3&4)};function mt(t,n){return"function"==typeof t&&(n=t,t={}),this.ondata=n,t}var bt=function(){function t(t,r){if("function"==typeof t&&(r=t,t={}),this.ondata=r,this.o=t||{},this.s={l:0,z:0},this.b=new n(98304),this.o.dictionary){var e=this.o.dictionary.subarray(-32768);this.b.set(e),this.s.z=this.s.w=e.length}}return t.prototype.p=function(t,n){this.ondata(Y(t,this.o,0,0,this.s),n)},t.prototype.push=function(t,r){this.ondata||I(5),this.s.l&&I(4);var e=t.length+this.s.z;if(e>this.b.length){if(e>2*this.b.length-32768){var i=new n(-32768&e);i.set(this.b.subarray(0,this.s.z)),this.b=i}var o=this.b.length-this.s.z;this.b.set(t.subarray(0,o),this.s.z),this.s.z=this.b.length,this.p(this.b,!1),this.b.set(this.b.subarray(-32768)),this.b.set(t.subarray(o),32768),this.s.z=t.length-o+32768,this.s.i=32766,this.s.w=32768}else this.b.set(t,this.s.z),this.s.z+=t.length;this.s.l=1&r,(this.s.z>this.s.w+8191||r)&&(this.p(this.b,r||!1),this.s.w=this.s.i,this.s.i-=2),r&&(this.s=this.o={l:1},this.b=B)},t.prototype.flush=function(t){if(this.ondata||I(5),this.s.l&&I(4),this.p(this.b,!1),this.s.w=this.s.i,this.s.i-=2,t){var r=new n(6);r[0]=this.s.r>>3;var e=G(r,1+(7&this.s.r),B);this.s.r=0,this.ondata(r.subarray(0,e>>3),!1)}},t}();_e.Deflate=bt;var wt=function(){return function(t,n){st([X,function(){return[bt]}],this,mt.call(this,t,n),function(t){return new bt(t)},6,1)}}();function xt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),ot(t,n,[X],function(t){return et(zt(t.data[0],t.data[1]))},0,r)}function zt(t,n){return Y(t,n||{},0,0)}_e.AsyncDeflate=wt;var kt=function(){function t(t,r){"function"==typeof t&&(r=t,t={}),this.ondata=r;var e=t&&t.dictionary&&t.dictionary.subarray(-32768);this.s={i:0,b:e?e.length:0},this.o=new n(32768),this.p=new n(0),e&&this.o.set(e)}return t.prototype.e=function(t){if(this.ondata||I(5),this.d&&I(4),this.p.length){if(t.length){var r=new n(this.p.length+t.length);r.set(this.p),r.set(t,this.p.length),this.p=r}}else this.p=t},t.prototype.c=function(t){this.s.i=+(this.d=t||!1);var r=this.s.b,e=U(this.p,this.s,this.o);if(this.ondata(C(e,r,this.s.b),this.d),this.o=new n(e.buffer,e.byteOffset),this.s.b>262144){var i=this.o.subarray(this.s.b-32768,this.s.b);this.o.length>1048575&&(this.o=new n(524288)),this.o.set(i),this.s.b=32768}this.p=C(this.p,this.s.p/8|0),this.s.p&=7},t.prototype.push=function(t,n){this.e(t),this.c(n)},t}();_e.Inflate=kt;var Mt=function(){return function(t,n){st([W,function(){return[kt]}],this,mt.call(this,t,n),function(t){return new kt(t)},7,0)}}();function St(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),ot(t,n,[W],function(t){return et(At(t.data[0],it(t.data[1])))},1,r)}function At(t,n){return U(t,{i:2},n&&n.out,n&&n.dictionary)}_e.AsyncInflate=Mt;var Dt=function(){function t(t,n){this.c=P(),this.l=0,this.v=1,bt.call(this,t,n)}return t.prototype.push=function(t,n){this.c.p(t),this.l+=t.length,bt.prototype.push.call(this,t,n)},t.prototype.p=function(t,n){var r=Y(t,this.o,this.v&&dt(this.o),n&&8,this.s);this.v&&(lt(r,this.o),this.v=0),n&&(ft(r,r.length-8,this.c.d()),ft(r,r.length-4,this.l)),this.ondata(r,n)},t.prototype.flush=function(t){bt.prototype.flush.call(this,t)},t}();_e.Gzip=Dt,_e.Compress=Dt;var Ct=function(){return function(t,n){st([X,_,function(){return[bt,Dt]}],this,mt.call(this,t,n),function(t){return new Dt(t)},8,1)}}();function Tt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),ot(t,n,[X,_,function(){return[It]}],function(t){return et(It(t.data[0],t.data[1]))},2,r)}function It(t,n){n||(n={});var r=P(),e=t.length;r.p(t);var i=Y(t,n,dt(n),8),o=i.length;return lt(i,n),ft(i,o-8,r.d()),ft(i,o-4,e),i}_e.AsyncGzip=Ct,_e.AsyncCompress=Ct;var Ut=function(){function t(t,n){this.v=1,this.r=0,kt.call(this,t,n)}return t.prototype.push=function(t,r){for(;;){if(kt.prototype.e.call(this,t),this.r+=t.length,this.v){var e=this.p.subarray(this.v-1),i=e.length>3?pt(e):4;if(i>e.length){if(!r)return}else this.v>1&&this.onmember&&this.onmember(this.r-e.length);this.p=e.subarray(i),this.v=0}if(kt.prototype.c.call(this,0),!this.s.f||this.s.l)break;this.v=D(this.s.p)+9,this.s={i:0},this.o=new n(0),t=new n(0)}r&&kt.prototype.c.call(this,r)},t}();_e.Gunzip=Ut;var Ot=function(){return function(t,n){var r=this;st([W,tt,function(){return[kt,Ut]}],this,mt.call(this,t,n),function(t){var n=new Ut(t);return n.onmember=function(t){return postMessage(t)},n},9,0,function(t){return r.onmember&&r.onmember(t)})}}();function Ft(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),ot(t,n,[W,tt,function(){return[qt]}],function(t){return et(qt(t.data[0],t.data[1]))},3,r)}function qt(t,r){var e=pt(t),i=t.length-e-8,o=vt(t);return(i<0||o>1032*i)&&I(6,"invalid gzip data"),U(t.subarray(e,-8),{i:2},r&&r.out||new n(o),r&&r.dictionary)}_e.AsyncGunzip=Ot;var Et=function(){function t(t,n){this.c=V(),this.v=1,bt.call(this,t,n)}return t.prototype.push=function(t,n){this.c.p(t),bt.prototype.push.call(this,t,n)},t.prototype.p=function(t,n){var r=Y(t,this.o,this.v&&(this.o.dictionary?6:2),n&&4,this.s);this.v&&(gt(r,this.o),this.v=0),n&&ft(r,r.length-4,this.c.d()),this.ondata(r,n)},t.prototype.flush=function(t){bt.prototype.flush.call(this,t)},t}();_e.Zlib=Et;var Zt=function(){return function(t,n){st([X,nt,function(){return[bt,Et]}],this,mt.call(this,t,n),function(t){return new Et(t)},10,1)}}();function jt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),ot(t,n,[X,nt,function(){return[Gt]}],function(t){return et(Gt(t.data[0],t.data[1]))},4,r)}function Gt(t,n){n||(n={});var r=V();r.p(t);var e=Y(t,n,n.dictionary?6:2,4);return gt(e,n),ft(e,e.length-4,r.d()),e}_e.AsyncZlib=Zt;var $t=function(){function t(t,n){kt.call(this,t,n),this.v=t&&t.dictionary?2:1}return t.prototype.push=function(t,n){if(kt.prototype.e.call(this,t),this.v){if(this.p.length<6&&!n)return;this.p=this.p.subarray(yt(this.p,this.v-1)),this.v=0}n&&(this.p.length<4&&I(6,"invalid zlib data"),this.p=this.p.subarray(0,-4)),kt.prototype.c.call(this,n)},t}();_e.Unzlib=$t;var Lt=function(){return function(t,n){st([W,rt,function(){return[kt,$t]}],this,mt.call(this,t,n),function(t){return new $t(t)},11,0)}}();function Bt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),ot(t,n,[W,rt,function(){return[Ht]}],function(t){return et(Ht(t.data[0],it(t.data[1])))},5,r)}function Ht(t,n){return U(t.subarray(yt(t,n&&n.dictionary),-4),{i:2},n&&n.out,n&&n.dictionary)}_e.AsyncUnzlib=Lt;var Nt=function(){function t(t,n){this.o=mt.call(this,t,n)||{},this.G=Ut,this.I=kt,this.Z=$t}return t.prototype.i=function(){var t=this;this.s.ondata=function(n,r){t.ondata(n,r)}},t.prototype.push=function(t,r){if(this.ondata||I(5),this.s)this.s.push(t,r);else{if(this.p&&this.p.length){var e=new n(this.p.length+t.length);e.set(this.p),e.set(t,this.p.length),this.p=e}else this.p=t;(this.p.length>2||r)&&(this.s=31==this.p[0]&&139==this.p[1]&&8==this.p[2]?new this.G(this.o):8!=(15&this.p[0])||this.p[0]>>4>7||(this.p[0]<<8|this.p[1])%31?new this.I(this.o):new this.Z(this.o),this.i(),this.s.push(this.p,r),this.p=null)}},t}();_e.Decompress=Nt;var Pt=function(){function t(t,n){Nt.call(this,t,n),this.queuedSize=0,this.G=Ot,this.I=Mt,this.Z=Lt}return t.prototype.i=function(){var t=this;this.s.ondata=function(n,r,e){t.ondata(n,r,e)},this.s.ondrain=function(n){t.queuedSize-=n,t.ondrain&&t.ondrain(n)}},t.prototype.push=function(t,n){this.queuedSize+=t.length,Nt.prototype.push.call(this,t,n)},t}();function Vt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),31==t[0]&&139==t[1]&&8==t[2]?Ft(t,n,r):8!=(15&t[0])||t[0]>>4>7||(t[0]<<8|t[1])%31?St(t,n,r):Bt(t,n,r)}function Yt(t,n){return 31==t[0]&&139==t[1]&&8==t[2]?qt(t,n):8!=(15&t[0])||t[0]>>4>7||(t[0]<<8|t[1])%31?At(t,n):Ht(t,n)}_e.AsyncDecompress=Pt;var Jt=function(t,r,e,i){for(var o in t){var s=t[o],a=r+o,u=i;Array.isArray(s)&&(u=J(i,s[1]),s=s[0]),ArrayBuffer.isView(s)?e[a]=[s,u]:(e[a+="/"]=[new n(0),u],Jt(s,a,e,i))}},Kt="undefined"!=typeof TextEncoder&&new TextEncoder,Qt="undefined"!=typeof TextDecoder&&new TextDecoder,Rt=0;try{Qt.decode(B,{stream:!0}),Rt=1}catch(t){}var Wt=function(t){for(var n="",r=0;;){var e=t[r++],i=(e>127)+(e>223)+(e>239);if(r+i>t.length)return{s:n,r:C(t,r-1)};i?3==i?(e=((15&e)<<18|(63&t[r++])<<12|(63&t[r++])<<6|63&t[r++])-65536,n+=String.fromCharCode(55296|e>>10,56320|1023&e)):n+=String.fromCharCode(1&i?(31&e)<<6|63&t[r++]:(15&e)<<12|(63&t[r++])<<6|63&t[r++]):n+=String.fromCharCode(e)}},Xt=function(){function t(t){this.ondata=t,Rt?this.t=new TextDecoder:this.p=B}return t.prototype.push=function(t,r){if(this.ondata||I(5),r=!!r,this.t)return this.ondata(this.t.decode(t,{stream:!0}),r),void(r&&(this.t.decode().length&&I(8),this.t=null));this.p||I(4);var e=new n(this.p.length+t.length);e.set(this.p),e.set(t,this.p.length);var i=Wt(e),o=i.s,s=i.r;r?(s.length&&I(8),this.p=null):this.p=s,this.ondata(o,r)},t}();_e.DecodeUTF8=Xt;var _t=function(){function t(t){this.ondata=t,this.p=""}return t.prototype.push=function(t,n){if(this.ondata||I(5),this.d&&I(4),(t=this.p+t)&&!n){var r=t.length-(55296==(64512&t.charCodeAt(t.length-1)));this.p=t.slice(r),t=t.slice(0,r)}this.ondata(tn(t),this.d=n||!1)},t}();function tn(t,r){if(r){for(var e=new n(t.length),i=0;i<t.length;++i)e[i]=t.charCodeAt(i);return e}if(Kt)return Kt.encode(t);var o=t.length,s=new n(t.length+(t.length>>1)),a=0,u=function(t){s[a++]=t};for(i=0;i<o;++i){if(a+5>s.length){var h=new n(a+8+(o-i<<1));h.set(s),s=h}var f=t.charCodeAt(i);f<128||r?u(f):f<2048?(u(192|f>>6),u(128|63&f)):f>55295&&f<57344?(u(240|(f=65536+((1023&f)<<10)|1023&t.charCodeAt(++i))>>18),u(128|f>>12&63),u(128|f>>6&63),u(128|63&f)):(u(224|f>>12),u(128|f>>6&63),u(128|63&f))}return C(s,0,a)}function nn(t,n){if(n){for(var r="",e=0;e<t.length;e+=16384)r+=String.fromCharCode.apply(null,t.subarray(e,e+16384));return r}if(Qt)return Qt.decode(t);var i=Wt(t),o=i.s;return(r=i.r).length&&I(8),o}_e.EncodeUTF8=_t;var rn=function(t){return 1==t?3:t<6?2:9==t?1:0},en=function(t,n){return n+30+at(t,n+26)+at(t,n+28)},on=function(t,n,r){return n?nn(t):r?r(t):nn(t,!0)},sn=function(t){return new Date(1980+(t>>25),(t>>21&15)-1,t>>16&31,t>>11&31,t>>5&63,(31&t)<<1)},an=function(t,n,r){var e=at(t,n+28),i=at(t,n+30),o=on(t.subarray(n+46,n+46+e),2048&at(t,n+8),r),s=n+46+e,a=un(t,s,i,ut(t,n+20),ut(t,n+24),ut(t,n+42)),u=a[0],h=a[1],f=a[2];return[at(t,n+10),sn(ut(t,n+12)),u,h,o,s+i+at(t,n+32),ut(t,n+38),f]},un=function(t,n,r,e,i,o){var s=4294967295==e,a=4294967295==i,u=4294967295==o,h=n+r;if(s+a+u)for(;n+4<h;n+=4+at(t,n+2))if(1==at(t,n))return[s?ht(t,n+4+8*a):e,a?ht(t,n+4):i,u?ht(t,n+4+8*(a+s)):o,1];return[e,i,o,0]},hn=function(t){var n=0;if(t)for(var r in t)n+=t[r].length+4;return n>65535&&I(9),n},fn=function(t,n,r){return Math.max(t,n,r)>4294967295?r<0?20:28:0},cn=function(t,r,e,i,o,s,a,u){var h=i.length,f=u&&u.length,c=e.extra,l=e.size;c&&c[1]&&I(9),ft(t,r,a>=0?33639248:67324752),r+=4,a>=0&&(t[r++]=20,t[r++]=e.os),t[r]=20,r+=2,t[r++]=e.flag<<1|(s<0&&8),t[r++]=o&&8,t[r++]=e.compression,t[r++]=e.compression>>8;var p=new Date(null==e.mtime?Date.now():e.mtime),v=p.getFullYear()-1980;if((v<0||v>119)&&I(10),ft(t,r,v<<25|p.getMonth()+1<<21|p.getDate()<<16|p.getHours()<<11|p.getMinutes()<<5|p.getSeconds()>>1),r+=4,s>=0){var d=fn(l,s,a);if(d){var g=new n(d-4);c=J(c||{},{1:g}),ct(g,0,l),ct(g,8,s),a>=0&&(ct(g,16,a),a=4294967295),l=s=4294967295}ft(t,r,e.crc),ft(t,r+4,s),ft(t,r+8,l)}for(var y in ft(t,r+12,h),ft(t,r+14,hn(c)),r+=16,a>=0&&(ft(t,r,f),ft(t,r+6,e.attrs),ft(t,r+10,a),r+=14),t.set(i,r),r+=h,c){var m=c[y],b=m.length;ft(t,r,+y),ft(t,r+2,b),t.set(m,r+4),r+=4+b}return f&&(t.set(u,r),r+=f),r},ln=function(t,n){return t>65535||n>4294967295?98:22},pn=function(t,n,r,e,i,o){(e>65535||o>4294967295)&&(ft(t,n,101075792),t[n+4]=44,t[n+12]=t[n+14]=45,ct(t,n+24,e),ct(t,n+32,e),ct(t,n+40,i),ct(t,n+48,o),ft(t,n+56,117853008),ct(t,n+64,n+r),t[n+72]=1,e=65535,i=o=4294967295,n+=76),ft(t,n,101010256),ft(t,n+8,e),ft(t,n+10,e),ft(t,n+12,i),ft(t,n+16,o)},vn=function(){function t(t){this.filename=t,this.c=P(),this.size=0,this.compression=0}return t.prototype.process=function(t,n){this.ondata(null,t,n)},t.prototype.push=function(t,n){this.ondata||I(5),this.c.p(t),this.size+=t.length,n&&(this.crc=this.c.d()),this.process(t,n||!1)},t}();_e.ZipPassThrough=vn;var dn=function(){function t(t,n){var r=this;n||(n={}),vn.call(this,t),this.d=new bt(n,function(t,n){r.ondata(null,t,n)}),this.compression=8,this.flag=rn(n.level)}return t.prototype.process=function(t,n){try{this.d.push(t,n)}catch(t){this.ondata(t,null,null)}},t.prototype.push=function(t,n){vn.prototype.push.call(this,t,n)},t}();_e.ZipDeflate=dn;var gn=function(){function t(t,n){var r=this;n||(n={}),vn.call(this,t),this.d=new wt(n,function(t,n,e){r.ondata(t,n,e)}),this.compression=8,this.flag=rn(n.level),this.terminate=this.d.terminate}return t.prototype.process=function(t,n){this.d.push(t,n)},t.prototype.push=function(t,n){vn.prototype.push.call(this,t,n)},t}();_e.AsyncZipDeflate=gn;var yn=function(){function t(t){this.ondata=t,this.u=[],this.d=1}return t.prototype.add=function(t){var r=this;this.ondata||I(5);try{2&this.d&&I(4+8*(1&this.d));var e=tn(t.filename),i=e.length,o=t.comment,s=o&&tn(o),a=s?s.length:0,u=i!=t.filename.length||s&&o.length!=a,h=i+hn(t.extra)+30;i>65535&&I(11),a>65535&&I(15);var f=new n(h);cn(f,0,t,e,u,-1,-1);var c=[f],l=function(){for(var t=0,n=c;t<n.length;t++)r.ondata(null,n[t],!1);c=[]},p=this.d;this.d=0;var v=this.u.length,d=J(t,{f:e,u:u,o:s,t:function(){t.terminate&&t.terminate()},r:function(){if(l(),p){var t=r.u[v+1];t?Mn(t.r):r.d=1}p=1}}),g=0;t.ondata=function(e,i,o){if(e)r.ondata(e,i,o),r.terminate();else if(g+=i.length,c.push(i),o){var s=Math.max(g,t.size)>4294967295,a=new n(s?24:16);ft(a,0,134695760),ft(a,4,t.crc),ct(a,8,g),ct(a,s?16:12,t.size),c.push(a),d.c=g,d.b=h+g+a.length,d.crc=t.crc,d.size=t.size,p&&d.r(),p=1}else p&&l()},this.u.push(d)}catch(t){this.ondata(t,null,null)}},t.prototype.end=function(){var t=this;2&this.d?this.ondata(I(4+8*(1&this.d),0,1),null,null):(this.d?this.e():this.u.push({r:function(){1&t.d&&(t.u.splice(-1,1),t.e())},t:function(){}}),this.d=3)},t.prototype.e=function(){for(var t=0,r=0,e=0,i=0,o=0,s=this.u;o<s.length;o++)e+=46+(f=s[o]).f.length+hn(f.extra)+fn(f.size,f.c,i)+(f.o?f.o.length:0),i+=f.b;for(var a=new n(e+ln(this.u.length,i)),u=0,h=this.u;u<h.length;u++){var f;t=cn(a,t,f=h[u],f.f,f.u,f.c,r,f.o),r+=f.b}pn(a,t,i,this.u.length,e,r),this.ondata(null,a,!0),this.d=2},t.prototype.terminate=function(){for(var t=0,n=this.u;t<n.length;t++)n[t].t();this.d=2},t}();function mn(t,r,e){e||(e=r,r={}),"function"!=typeof e&&I(7);var i=Object.create(null);Jt(t,"",i,r);var o=Object.keys(i),s=o.length,a=0,u=0,h=s,f=Array(s),c=[],l=function(){for(var t=0;t<c.length;++t)c[t]()},p=function(t,n){Mn(function(){e(t,n)})};Mn(function(){p=e});var v=function(){for(var t=new n(u+ln(h,a)),r=a,e=u-a,i=0;i<h;++i){var o=f[i];try{t.set(o.c,cn(t,o.o,o,o.f,o.u,o.c.length,-1)),a=cn(t,a,o,o.f,o.u,o.c.length,o.o,o.m)}catch(t){return p(t,null)}}pn(t,a,0,f.length,e,r),p(null,t)};s||v();for(var d,g=function(t){var n=o[t],r=i[n],e=r[0],g=r[1],y=P(),m=e.length;y.p(e);var b,w=tn(n),x=w.length,z=g.comment,k=z&&tn(z),M=k?k.length:0,S=0==g.level?0:8,A=function(r,e){if(r)t=h,l(),p(r,null);else{var i=e.length;f[t]=J(g,{size:m,crc:y.d(),c:e,f:w,m:k,u:x!=n.length||k&&z.length!=M,o:a,compression:S});var o=30+x+b+fn(m,i,-1)+i;u+=o+46+x+b+fn(m,i,a)+M,a+=o,--s||v()}};try{b=hn(g.extra),x>65535&&I(11),M>65535&&I(15),S?m<16e4?Mn(function(){try{A(null,zt(e,g))}catch(t){A(t,null)}}):c.push(xt(e,g,A)):A(null,e)}catch(t){A(t,null)}d=t},y=0;y<h;++y)g(y),y=d;return l}function bn(t,r){r||(r={});var e=Object.create(null),i=[];Jt(t,"",e,r);var o=0,s=0;for(var a in e){var u=e[a],h=u[0],f=u[1],c=0==f.level?0:8,l=(S=tn(a)).length,p=f.comment,v=p&&tn(p),d=v?v.length:0,g=hn(f.extra);l>65535&&I(11),d>65535&&I(15);var y=c?zt(h,f):h,m=y.length,b=P();b.p(h),i.push(J(f,{size:h.length,crc:b.d(),c:y,f:S,m:v,u:l!=a.length||v&&p.length!=d,o:o,compression:c}));var w=30+l+g+fn(h.length,m,-1)+m;s+=w+46+l+g+fn(h.length,m,o)+d,o+=w}for(var x=new n(s+ln(i.length,o)),z=o,k=s-o,M=0;M<i.length;++M){var S;x.set((S=i[M]).c,cn(x,S.o,S,S.f,S.u,S.c.length,-1)),o=cn(x,o,S,S.f,S.u,S.c.length,S.o,S.m)}return pn(x,o,0,i.length,k,z),x}_e.Zip=yn;var wn=function(){function t(){}return t.prototype.push=function(t,n){this.ondata(null,t,n)},t.compression=0,t}();_e.UnzipPassThrough=wn;var xn=function(){function t(){var t=this;this.i=new kt(function(n,r){t.ondata(null,n,r)})}return t.prototype.push=function(t,n){try{this.i.push(t,n)}catch(t){this.ondata(t,null,null)}},t.compression=8,t}();_e.UnzipInflate=xn;var zn=function(){function t(t,n){var r=this;n<32e4?this.i=new kt(function(t,n){r.ondata(null,t,n)}):(this.i=new Mt(function(t,n,e){r.ondata(t,n,e)}),this.terminate=this.i.terminate)}return t.prototype.push=function(t,n){this.i.terminate&&(t=C(t,0));try{this.i.push(t,n)}catch(t){this.ondata(t,null,null)}},t.compression=8,t}();_e.AsyncUnzipInflate=zn;var kn=function(){function t(t){this.onfile=t,this.k=[[]],this.o={0:wn},this.c=0,this.p=B}return t.prototype.push=function(t,r){var e=this;for(this.onfile||I(5),this.p||I(4);;)if(this.c>0){var i=Math.min(this.c,t.length),o=t.subarray(0,i);if(this.c-=i,this.d?this.d.push(o,!this.c):this.k[0].push(o),!(t=t.subarray(i)).length)break}else{var s=0,a=0,u=void 0,h=void 0;this.p.length?t.length?((h=new n(this.p.length+t.length)).set(this.p),h.set(t,this.p.length)):h=this.p:h=t;for(var f=h.length,c=this.c,l=c&&this.d,p=function(){var t=ut(h,a);if(67324752==t){s=1,u=a,v.d=null,v.c=0;var n=at(h,a+6),r=at(h,a+8),i=2048&n,o=8&n,l=at(h,a+26),p=at(h,a+28);if(f>a+30+l+p){var d=[];v.k[1]=v.k[0],v.k[0]=d,s=2;var g,y=sn(ut(h,a+10)),m=ut(h,a+18),b=ut(h,a+22),w=on(h.subarray(a+30,a+=30+l),i,v.filenameDecoder),x=un(h,a,p,m,b,0),z=x[0],k=x[1];o&&(z=-1-x[3]),a+=p,v.c=z;var M={name:w,compression:r,mtime:y,start:function(){if(M.ondata||I(5),z){var t=e.o[r];t||M.ondata(I(14,"unknown compression type "+r,1),null,null),(g=z<0?new t(w):new t(w,z,k)).ondata=function(t,n,r){M.ondata(t,n,r)};for(var n=0,i=d;n<i.length;n++)g.push(i[n],!1);e.k[0]==d&&e.c?e.d=g:g.push(B,!0)}else M.ondata(null,B,!0)},terminate:function(){g&&g.terminate&&g.terminate()}};z>=0&&(M.size=z,M.originalSize=k),v.onfile(M)}return"break"}if(c){if(134695760==t)return u=a+=12+(-2==c&&8),s=3,v.c=0,"break";if(33639248==t)return u=a,s=3,v.c=0,"break"}},v=this;a<f-4&&"break"!==p();++a);if(this.p=B,c<0){var d=h.subarray(0,s?u-12-(-2==c&&8)-(134695760==ut(h,u-16)&&4):a);l?l.push(d,!!s):this.k[+(2==s)].push(d)}if(t=h.subarray(a),s<2){this.p=t;break}}r&&(this.c&&I(13),this.p=null)},t.prototype.register=function(t){this.o[t.compression]=t},t}();_e.Unzip=kn;var Mn="function"==typeof queueMicrotask?queueMicrotask:"function"==typeof setTimeout?setTimeout:function(t){t()};function Sn(t,r,e){e||(e=r,r={}),"function"!=typeof e&&I(7);var i=[],o=function(){for(var t=0;t<i.length;++t)i[t]()},s=Object.create(null),a=function(t,n){Mn(function(){e(t,n)})};Mn(function(){a=e});for(var u=t.length,h=u-22;101010256!=ut(t,h);--h)if(h<0||u-h>65558)return a(I(13,0,1),null),o;var f=at(t,h+8),c=ut(t,h+16);if(117853008==ut(t,h-20)){var l=ht(t,h-12);101075792==ut(t,l)&&(f=ut(t,l+32),c=ht(t,l+48))}if(f)for(var p,v=f,d=r&&r.filter,g=r&&r.filenameDecoder,y=function(r){var e,h=function(t,n){t?(r=v,o(),a(t,null)):(n&&(s[e]=n),--f||a(null,s))};try{var l=an(t,c,g),y=l[0],m=l[1],b=l[2],w=l[3],x=l[4],z=l[5],k=l[6],M=en(t,l[7]);e=x,((c=z)>u||M+b>u||8==y&&w>1032*b)&&I(13),!d||d({name:e,compression:y,mtime:m,attrs:k,size:b,originalSize:w})?y?8==y?w<524288||b>.8*w?Mn(function(){try{h(null,At(t.subarray(M,M+b),{out:new n(w)}))}catch(t){h(t,null)}}):i.push(St(C(t,M,M+b),{size:w,consume:!0},h)):I(14,"unknown compression type "+y):h(null,C(t,M,M+b)):h(null,null)}catch(t){h(t,null)}p=r},m=0;m<v;++m)y(m),m=p;else a(null,s);return o}function An(t,r){for(var e=Object.create(null),i=t.length,o=i-22;101010256!=ut(t,o);--o)(o<0||i-o>65558)&&I(13);var s=at(t,o+8),a=ut(t,o+16);if(117853008==ut(t,o-20)){var u=ht(t,o-12);101075792==ut(t,u)&&(s=ut(t,u+32),a=ht(t,u+48))}if(!s)return e;for(var h=r&&r.filter,f=r&&r.filenameDecoder,c=0;c<s;++c){var l=an(t,a,f),p=l[0],v=l[1],d=l[2],g=l[3],y=l[4],m=l[5],b=l[6],w=en(t,l[7]);((a=m)>i||w+d>i||8==p&&g>1032*d)&&I(13),h&&!h({name:y,compression:p,mtime:v,attrs:b,size:d,originalSize:g})||(p?8==p?e[y]=At(t.subarray(w,w+d),{out:new n(g)}):I(14,"unknown compression type "+p):e[y]=C(t,w,w+d))}return e}return _e});
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), TAU=Math.PI*2;
+function showTitle(value){
+ document.title=$('heading').textContent=value.trim()||'抽獎系統';
+}
+try{showTitle(localStorage.getItem('publicDraw.title')||'抽獎系統')}catch{}
+$('rename').onclick=()=>{
+ const value=prompt('請輸入抽獎名稱，留空可恢復「抽獎系統」',document.title);
+ if(value===null)return;
+ showTitle(value);persist();
+ try{localStorage.setItem('publicDraw.title',document.title)}catch{}
+};
+const original=Array.from({length:26},(_,i)=>String(i+1).padStart(2,'0')+'學員'+String(i+1).padStart(2,'0'));
+let pool=[...original],wins=[],busy=false,next=27,ctx;
+let roster=original.slice(),page=0,planned=[],revision=0,reading=false;
+const batch=100,numberOf=s=>parseInt(s,10),nameOf=s=>s.replace(/^\d+/,'');
+let prizes=[{name:'三獎',limit:5},{name:'二獎',limit:3},{name:'頭獎',limit:1}],active='三獎',historyRows=[],roundPrize='';
+let cancellations=[];
+function pickedRows(){
+ return Array.from($('wins').querySelectorAll('input:checked'),el=>historyRows[Number(el.value)])
+}
+function syncRedraw(){
+ const chosen=pickedRows(),n=chosen.length,prize=chosen[0]?.prize;
+ $('replaceTools').hidden=!wins.length;
+ $('reDraw').disabled=busy||!n||n>pool.length;
+ $('reDraw').textContent=n?'取消並補抽 '+n+' 名':'取消並補抽';
+ $('unpick').hidden=!n||busy;
+ $('replaceHint').textContent=busy?'開獎中，請稍候。':n>pool.length?'待抽人數不足，現有中獎資格保留。':n?'已選「'+prize+'」'+n+' 名。缺席者本次活動不再參加。':'勾選同一獎項的缺席者，可補抽相同人數。';
+ for(const input of $('wins').querySelectorAll('input')){
+  input.disabled=busy||!!(n&&historyRows[Number(input.value)].prize!==prize)
+ }
+ if(n)$('draw').disabled=true;
+ $('cancelLog').hidden=!cancellations.length;
+ $('logTitle').textContent='補抽紀錄（'+cancellations.length+' 人）';
+ if($('logRows').childElementCount!==cancellations.length){
+  $('logRows').replaceChildren();
+  for(const c of cancellations.slice().reverse()){
+   const line=document.createElement('p');line.textContent=c.prize+'｜'+c.person+' 缺席 → '+c.replacement+' 遞補';$('logRows').append(line)
+  }
+ }
+}
+$('unpick').onclick=()=>{
+ for(const el of $('wins').querySelectorAll('input'))el.checked=false;
+ groupControls(false);syncRedraw()
+};
+$('reDraw').onclick=()=>{
+ const chosen=pickedRows();
+ if(busy||conflict||!chosen.length||chosen.length>pool.length||chosen.some(r=>r.prize!==chosen[0].prize))return;
+ if(!seconds.reportValidity())return;
+ const names=chosen.map(r=>r.person);
+ const box=$('replaceCheck');
+ $('confirmTitle').textContent='確認補抽「'+chosen[0].prize+'」'+names.length+' 名？';
+ $('missing').textContent='取消資格：'+names.join('、');
+ $('goBack').onclick=()=>box.close();
+ $('goAgain').onclick=()=>{box.close();startDraw(names,chosen[0].prize)};
+ box.showModal()
+};
+
+function clearAwards(){clearShow();
+ cancellations=[];
+ wins=[];historyRows=[];active=prizes[0]?.name||'一般抽獎'
+}
+function counts(){
+ const map=new Map();
+ for(const row of historyRows)map.set(row.prize,(map.get(row.prize)||0)+1);
+ return map
+}
+let perPrize=new Map(),revealed=[],resultPage=0;
+function drawCount(){
+ if(!active)return 0;
+ const prize=prizes.find(p=>p.name===active);
+ const remaining=prize?prize.limit-(counts().get(active)||0):pool.length;
+ const requested=perPrize.get(active)??1;
+ return Math.max(0,Math.min(remaining,pool.length,requested==='all'?Infinity:requested))
+}
+function groupControls(sync=true){
+ const choice=$('quantity'),custom=$('customQty'),value=perPrize.get(active)??1;
+ if(sync){
+  choice.value=[1,5,10,'all'].includes(value)?String(value):'custom';
+  custom.value=value==='all'?1:value
+ }
+ custom.hidden=choice.value!=='custom';
+ choice.disabled=custom.disabled=busy||!active||!pool.length;
+ const valid=custom.hidden||custom.checkValidity();
+ const amount=busy?(pending?.people?.length||revealed.length||1):drawCount();
+ $('actualQty').textContent=!valid?'請填正整數':amount?'本輪 '+amount+' 名':'';
+ $('draw').disabled=busy||!valid||!amount;
+ if(pickedRows().length)$('draw').disabled=true;
+ if(!busy&&amount&&valid)$('draw').textContent=amount===1?'隨機抽獎':'抽出 '+amount+' 名'
+}
+$('quantity').onchange=()=>{
+ if(busy||!active)return;
+ const q=$('quantity').value;
+ if(q==='custom'){
+  $('customQty').hidden=false;$('customQty').value=perPrize.get(active)==='all'?1:perPrize.get(active)||1;
+  $('customQty').focus();$('customQty').select()
+ }else perPrize.set(active,q==='all'?q:Number(q));
+ groupControls(false);updateStage();persist()
+};
+$('customQty').oninput=()=>{
+ if(busy||!active)return;
+ if($('customQty').checkValidity()){perPrize.set(active,Number($('customQty').value));persist()}
+ groupControls(false)
+};
+function pickPeople(amount){
+ const candidates=pool.slice();
+ for(let i=0;i<amount;i++){
+  const j=i+randomIndex(candidates.length-i);
+  [candidates[i],candidates[j]]=[candidates[j],candidates[i]]
+ }
+ return candidates.slice(0,amount)
+}
+function displayGroup(){
+ const start=resultPage*10,grid=$('groupGrid');
+ grid.replaceChildren();
+ for(const person of revealed.slice(start,start+10)){
+  const item=document.createElement('div'),num=document.createElement('span');
+  num.textContent=person.match(/^\d+/)[0];item.append(num,document.createTextNode(nameOf(person)));grid.append(item)
+ }
+ grid.scrollTop=0;
+ $('groupNav').hidden=revealed.length<=10;
+ $('pageInfo').textContent=(resultPage+1)+' / '+Math.ceil(revealed.length/10);
+ $('earlier').disabled=start===0;$('later').disabled=start+10>=revealed.length
+}
+$('earlier').onclick=()=>{if(resultPage>0){resultPage--;displayGroup()}};
+$('later').onclick=()=>{if((resultPage+1)*10<revealed.length){resultPage++;displayGroup()}};
+
+let screenMode=false;
+function updateStage(){
+ const replacing=busy&&pending?.replaces?.length;
+ $('showPrize').textContent=(replacing?'補抽 · ':'')+(busy?roundPrize:active||'獎項已抽完');
+ const qty=busy?(pending?.people?.length||revealed.length):drawCount();
+ $('showN').textContent='待抽 '+pool.length+' 人'+(qty?'　｜　本輪 '+qty+' 名':'');
+ $('showTime').hidden=!rolling;
+ $('showTime').textContent=$('timeLeft').textContent;
+ $('screen').textContent=screenMode?(document.fullscreenElement?'退出全螢幕':'退出展示'):'⛶ 全螢幕展示'
+}
+function toggleHost(collapse){
+ document.body.classList.toggle('showcase',collapse);
+ $('host').textContent=collapse?'展開主持人介面':'收合主持人介面';
+ $('host').setAttribute('aria-expanded',String(!collapse));updateStage();window.scrollTo(0,0)
+}
+$('host').onclick=()=>toggleHost(!document.body.classList.contains('showcase'));
+$('screen').onclick=async()=>{
+ if(screenMode){
+  if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});
+  screenMode=false;toggleHost(false);return
+ }
+ screenMode=true;toggleHost(true);
+ try{await document.documentElement.requestFullscreen()}catch{
+  $('screen').textContent='退出展示';
+  $('screen').title='瀏覽器未允許全螢幕，已使用視窗展示'
+ }
+};
+document.addEventListener('fullscreenchange',()=>{
+ screenMode=!!document.fullscreenElement;toggleHost(screenMode)
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!document.fullscreenElement&&!document.querySelector('dialog[open]')){
+  screenMode=false;toggleHost(false)
+ }
+});
+new MutationObserver(()=>{$('showTime').textContent=$('timeLeft').textContent}).observe($('timeLeft'),{subtree:true,childList:true,characterData:true});
+
+function updateAwards(){
+ const used=counts(),sel=$('currentPrize');
+ sel.replaceChildren();
+ let left=0;
+ for(const p of prizes){
+  const n=used.get(p.name)||0;
+  left+=p.limit-n;
+  const opt=new Option(p.name+'　'+(p.limit===n?'已抽完':'剩 '+(p.limit-n)+' / '+p.limit+' 名'),p.name);
+  opt.disabled=n>=p.limit;sel.add(opt)
+ }
+ if(!prizes.length)sel.add(new Option('一般抽獎 · 不限名額','一般抽獎'));
+ if(!busy&&!Array.from(sel.options).some(o=>o.value===active&&!o.disabled)){
+  active=Array.from(sel.options).find(o=>!o.disabled)?.value||''
+ }
+ if(!active)sel.add(new Option('所有獎項已抽完',''));
+ sel.value=active;
+ sel.disabled=busy||!active||!prizes.length;
+ $('setup').disabled=busy;
+ $('exportWins').disabled=!wins.length;
+ $('draw').disabled=busy||!active||!pool.length;
+ $('draw').textContent=busy?'抽獎中…':!active?'獎項已抽完':!pool.length?'無人可抽':'隨機抽獎';
+ $('shortage').textContent=left>pool.length?'剩餘名額比待抽人數多 '+(left-pool.length)+' 名，每人限中一次。':'';groupControls();syncRedraw();updateStage()
+}
+$('currentPrize').onchange=e=>{if(!busy){active=e.target.value;updateAwards();persist()}};
+function addPrize(name='',limit=1,used=0){
+ const row=document.createElement('div');row.className='pRow';
+ row.innerHTML='<input aria-label="獎項名稱" placeholder="例如：特別獎" required maxlength="50"><input aria-label="名額" type="number" required step="1"><button type="button">移除</button>';
+ const [title,num,remove]=row.children;
+ title.value=name;title.readOnly=used>0;num.value=limit;num.min=Math.max(1,used);remove.disabled=used>0;
+ if(used){remove.textContent='已抽 '+used;title.title='已開獎的獎項保留原名稱'}
+ remove.onclick=()=>{row.remove();tally()};
+ $('prizeRows').append(row);return title
+}
+function tally(){
+ const total=Array.from($('prizeRows').children).reduce((a,r)=>a+Number(r.children[1].value),0);
+ $('awardInfo').textContent=total?'共 '+total+' 名，活動名單 '+roster.length+' 人。'+(total>roster.length?'名額多於人數，每人只能中一次。':''):'未設定獎項時，可使用不限名額的一般抽獎。'
+}
+$('setup').onclick=()=>{
+ if(busy)return;
+ $('prizeRows').replaceChildren();
+ const used=counts();
+ for(const p of prizes)addPrize(p.name,p.limit,used.get(p.name));
+ tally();$('settings').showModal()
+};
+$('newPrize').onclick=()=>{addPrize().focus();tally()};
+$('prizeRows').oninput=tally;
+$('cancelSettings').onclick=()=>$('settings').close();
+$('prizeForm').onsubmit=e=>{
+ e.preventDefault();if(busy)return;
+ const draft=[],seen=new Set();
+ for(const row of $('prizeRows').children){
+  const [title,num]=row.children,name=title.value.trim(),limit=Number(num.value);
+  if(!name||seen.has(name)||name==='一般抽獎'){
+   alert('請填寫不同的獎項名稱。「一般抽獎」是系統保留名稱。');title.focus();return
+  }
+  if(!Number.isSafeInteger(limit)||limit<Number(num.min))return alert('名額須為正整數，且不能少於已抽出人數。');
+  seen.add(name);draft.push({name,limit})
+ }
+ for(const key of perPrize.keys())if(!seen.has(key)&&key!=='一般抽獎')perPrize.delete(key);
+ prizes=draft;$('settings').close();updateAwards();persist()
+};
+$('exportWins').onclick=()=>{
+ if(!historyRows.length)return;
+ const data=[['抽出順序','活動名稱','獎項','編號','姓名','中獎時間（台灣）'],...historyRows.slice().reverse().map((r,i)=>[r.order||i+1,r.event,r.prize,r.person.match(/^\d+/)[0],nameOf(r.person),r.time])];
+ const escape=v=>String(v).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const main='http://schemas.openxmlformats.org/spreadsheetml/2006/main',rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+ const link=(type,target)=>'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+rel+'/'+type+'" Target="'+target+'"/></Relationships>';
+ const table=data.map((r,i)=>'<row r="'+(i+1)+'">'+r.map((v,j)=>'<c r="'+String.fromCharCode(65+j)+(i+1)+'" t="inlineStr"><is><t>'+escape(v)+'</t></is></c>').join('')+'</row>').join('');
+ const cols=[13,32,24,14,24,28].map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('');
+ const files={
+ '[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+ '_rels/.rels':link('officeDocument','xl/workbook.xml'),
+ 'xl/workbook.xml':'<workbook xmlns="'+main+'" xmlns:r="'+rel+'"><sheets><sheet name="中獎名單" sheetId="1" r:id="rId1"/></sheets></workbook>',
+ 'xl/_rels/workbook.xml.rels':link('worksheet','worksheets/sheet1.xml'),
+ 'xl/worksheets/sheet1.xml':'<worksheet xmlns="'+main+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+cols+'</cols><sheetData>'+table+'</sheetData><autoFilter ref="A1:F'+data.length+'"/></worksheet>'
+ };
+ if(cancellations.length){
+  const logs=[['原中獎序號','活動名稱','獎項','缺席者','遞補者','原中獎時間','取消及補抽時間'],...cancellations.map(c=>[c.order,c.event,c.prize,c.person,c.replacement,c.time,c.cancelTime])];
+  const xml=logs.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((v,j)=>'<c r="'+String.fromCharCode(65+j)+(i+1)+'" t="inlineStr"><is><t>'+escape(v)+'</t></is></c>').join('')+'</row>').join('');
+  files['[Content_Types].xml']=files['[Content_Types].xml'].replace('</Types>','<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+  files['xl/workbook.xml']=files['xl/workbook.xml'].replace('</sheets>','<sheet name="取消與補抽紀錄" sheetId="2" r:id="rId2"/></sheets>');
+  files['xl/_rels/workbook.xml.rels']=files['xl/_rels/workbook.xml.rels'].replace('</Relationships>','<Relationship Id="rId2" Type="'+rel+'/worksheet" Target="worksheets/sheet2.xml"/></Relationships>');
+  files['xl/worksheets/sheet2.xml']='<worksheet xmlns="'+main+'"><cols><col min="1" max="7" width="28" customWidth="1"/></cols><sheetData>'+xml+'</sheetData><autoFilter ref="A1:G'+logs.length+'"/></worksheet>'
+ }
+ const bytes=fflate.zipSync(Object.fromEntries(Object.entries(files).map(([k,v])=>[k,fflate.strToU8(v)])));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+ a.download='中獎名單_'+historyRows.length+'人.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+};
+
+function paginate(delta){if(busy)return;
+ page+=delta;render();$('list').scrollTop=0
+}
+$('back').onclick=()=>paginate(-1);
+$('forward').onclick=()=>paginate(1);
+$('saveList').onclick=()=>{
+ const data=['編號,姓名',...roster.map(s=>s.match(/^\d+/)[0]+',"'+nameOf(s).replaceAll('"','""')+'"')];
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+data.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+ a.download='抽獎名單.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+};
+function parseRows(t){
+ t=t.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+ const sep=t.includes('\t')?'\t':',';
+ let rows=[],row=[],v='',quoted=false;
+ for(let i=0;i<=t.length;i++){
+  const c=t[i]??'\n';
+  if(c==='"'&&(quoted||!v)){
+   if(quoted&&t[i+1]==='"'){v+='"';i++}else quoted=!quoted
+  }else if(!quoted&&(c===sep||c==='\n')){
+   row.push(v.trim());v='';
+   if(c==='\n'){rows.push(row);row=[]}
+  }else v+=c
+ }
+ if(quoted)throw Error('引號未成對，請檢查名單。');
+ return rows
+}
+function xlsxRows(bytes){
+ const parts=fflate.unzipSync(bytes,{filter:f=>/^xl\/(sharedStrings\.xml|worksheets\/[^/]+\.xml|workbook\.xml|_rels\/workbook\.xml\.rels)$/.test(f.name)});
+ function xml(path){
+  if(!parts[path])throw Error('找不到工作表，請另存為 CSV。');
+  const doc=new DOMParser().parseFromString(new TextDecoder().decode(parts[path]),'application/xml');
+  if(doc.querySelector('parsererror'))throw Error('Excel 格式有誤。');return doc
+ }
+ const tag=(d,t)=>Array.from(d.getElementsByTagNameNS('*',t));
+ const first=tag(xml('xl/workbook.xml'),'sheet')[0];
+ const id=first.getAttribute('r:id')||Array.from(first.attributes).find(a=>a.localName==='id').value;
+ const target=tag(xml('xl/_rels/workbook.xml.rels'),'Relationship').find(r=>r.getAttribute('Id')===id).getAttribute('Target');
+ const path=new URL(target,'https://example.invalid/xl/').pathname.slice(1);
+ const str=d=>tag(d,'t').map(t=>t.textContent).join('');
+ const shared=parts['xl/sharedStrings.xml']?tag(xml('xl/sharedStrings.xml'),'si').map(str):[];
+ return tag(xml(path),'row').map(r=>{
+  const row=[];
+  for(const c of tag(r,'c')){
+   const ref=(c.getAttribute('r')||'').replace(/\d/g,'');
+   let j=0;for(const a of ref)j=j*26+a.charCodeAt(0)-64;
+   const t=c.getAttribute('t'),v=tag(c,'v')[0]?.textContent||'';
+   if(j<=16384)row[j?j-1:row.length]=String(t==='s'?shared[+v]??'':t==='inlineStr'?str(c):v).trim()
+  }
+  return row
+ })
+}
+function extract(rows){
+ const out=[];let col=-1,numCol=-1;
+ for(const r of rows){
+  const idx=r.findIndex(v=>/^(學員姓名|學員名字|抽獎姓名|姓名|名字|學員|參加者|參與者|name|full name)$/i.test(v||''));
+  if(idx>=0){col=idx;numCol=r.findIndex(v=>/^(編號|學號|序號|座號|id|no\.?)$/i.test(v||''));continue}
+  if(col>=0){
+   const n=r[col];if(n)out.push((/^\d+$/.test(r[numCol])?r[numCol]+' ':'')+n)
+  }else if(/^\d+$/.test(r[0])&&r.length>=2){
+   out.push(r[0]+' '+(r[1]||''))
+  }else if(r.length>1&&r.every(v=>!v||/^[^@\d]+$/.test(v)||/^\d+[^\d]+$/.test(v))){
+   out.push(...r.filter(Boolean))
+  }else if(r.some(Boolean))out.push(r.find(Boolean))
+ }
+ return out.flatMap(s=>s.split(/[、，；;]/)).map(s=>s.trim()).filter(Boolean)
+}
+function preview(){
+ planned=[];$('apply').disabled=true;$('sample').textContent='';
+ if(reading)return;
+ try{
+ const append=$('mode').value==='append',existing=append?roster:[];
+ const ids=new Set(existing.map(numberOf)),names=new Set(existing.map(nameOf));
+ let serial=append?next:1,skipped=0,changed=0,issues=[];
+ const entries=extract(parseRows($('paste').value));
+ for(const entry of entries){
+  const m=entry.match(/^(\d+)[.、\s:：)）-]*/);
+  const name=entry.slice(m?m[0].length:0).trim();
+  if(!name||/^[=+@\d-]/.test(name)||names.has(name)){
+   skipped++;if(issues.length<5)issues.push(entry);continue
+  }
+  let id=m?+m[1]:0;
+  if(!Number.isSafeInteger(id)||id<1||ids.has(id)){
+   if(m)changed++;
+   while(ids.has(serial))serial++;
+   id=serial++
+  }
+  ids.add(id);names.add(name);planned.push(String(id).padStart(2,'0')+name)
+ }
+ $('summary').textContent='可匯入 '+planned.length+' 人，匯入後待抽 '+((append?pool.length:0)+planned.length)+' 人。'+(changed?'重新編號 '+changed+' 人。':'')+(skipped?'略過重名或無效資料 '+skipped+' 筆（'+issues.join('、')+'）。同名者請加註班別或暱稱。':'')+(!append?' 取代會清空原名單和中獎紀錄。':'');
+ $('sample').textContent=planned.slice(0,12).join('　')+(planned.length>12?' …':'');
+ $('apply').disabled=!planned.length
+ }catch(e){$('summary').textContent=e.message}
+}
+$('openImport').onclick=()=>{if(!busy){$('importer').showModal();preview()}};
+$('dismiss').onclick=()=>$('importer').close();
+$('mode').onchange=preview;
+$('paste').oninput=preview;
+$('pick').onchange=async()=>{
+ const file=$('pick').files[0];if(!file)return;
+ const token=++revision;reading=true;$('paste').disabled=true;$('paste').value='';preview();$('summary').textContent='正在讀取名單…';
+ try{
+  const bytes=new Uint8Array(await file.arrayBuffer());if(token!==revision)return;
+  let rows;
+  if(/\.xlsx$/i.test(file.name))rows=xlsxRows(bytes);
+  else{
+   if(!/\.(csv|txt|tsv)$/i.test(file.name))throw Error('請使用 XLSX、CSV、TSV 或 TXT 檔案。');
+   let t;try{t=new TextDecoder(bytes[0]===255&&bytes[1]===254?'utf-16le':'utf-8',{fatal:true}).decode(bytes)}
+   catch{t=new TextDecoder('big5',{fatal:true}).decode(bytes)}
+   rows=parseRows(t)
+  }
+  $('paste').value=extract(rows).map(v=>!/[,"\t]/.test(v)?v:'"'+v.replaceAll('"','""')+'"').join('\n');
+  reading=false;preview()
+ }catch(e){$('summary').textContent='無法讀取，請另存為 CSV 或直接貼上姓名。'}
+ finally{if(token===revision){reading=false;$('paste').disabled=false;$('pick').value=''}}
+};
+$('apply').onclick=()=>{
+ if(busy||reading||!planned.length)return;
+ const replace=$('mode').value==='replace';
+ if(replace&&!confirm('確定以這 '+planned.length+' 人取代現有名單並清空中獎紀錄？'))return;
+ if(replace){pool=[];clearAwards();roster=[];next=1}
+ page=Math.floor(pool.length/batch);
+ pool=pool.concat(planned);roster=roster.concat(planned);
+ for(const s of planned)next=Math.max(next,numberOf(s)+1);
+ $('importer').close();$('paste').value='';$('mode').value='append';render();$('list').scrollTop=0
+};
+
+const wheel=$('wheel'),g=wheel.getContext('2d'),seconds=$('seconds'),clock=$('clock');
+const colors=['#ffb7ad','#ffe09a','#a5e6cf','#add9ff','#d1bffa','#ffbfdd'];
+let view='auto',rolling=false,loopId=0;
+const lines=Array.from({length:5},()=>$('strip').appendChild(document.createElement('div')));
+function showRows(position){
+ const i=Math.floor(position),size=pool.length;
+ lines.forEach((line,k)=>{
+  const label=size&&(size>1||k===2)?pool[((i+k-2)%size+size)%size]:'';
+  if(line.textContent!==label){
+   line.textContent=label;
+   line.style.fontSize=Math.min(10,134/Math.max(1,label.length))+'cqw'
+  }
+  line.style.opacity=String(Math.max(.12,1-.65*Math.abs(k-2-position+i)))
+ });
+ $('strip').style.transform='translateY('+((i-position)*20)+'%)';syncProjection()
+}
+function duration(){
+ return Math.max(Math.round(+seconds.value*1000),rolling&&$('allNames').checked?pool.length*300:0)
+}
+function timeLabel(){
+ if(busy)return;
+ const val=(duration()/1000).toFixed(2);
+ $('timeLeft').textContent=val;
+ $('explain').textContent=$('allNames').checked?'每人預留 0.3 秒，這輪共 '+val+' 秒。':'依倒數時間播放，未滑過的姓名也參加抽獎。'
+}
+function refreshView(){
+ if(busy)return;
+ cancelAnimationFrame(loopId);
+ rolling=view==='ticker'||(view==='auto'&&roster.length>32);
+ if(!rolling)paint();$('disk').hidden=rolling;$('board').hidden=!rolling;$('options').hidden=!rolling;
+ $('live').hidden=rolling||pool.length<=32;
+ $('auto').textContent='自動'+(view==='auto'?(rolling?' · 跑馬燈':' · 輪盤'):'');
+ for(const el of $('views').children)el.setAttribute('aria-pressed',String(el.id===view));
+ $('total').textContent=pool.length?'待抽 '+pool.length+' 人':'本輪已抽完';
+ $('ok').textContent=rolling?'回到跑馬燈':'回到轉盤';
+ timeLabel();updateStage();
+ if(!rolling)return;
+ const t=performance.now();
+ function idle(now){
+  if(busy||!rolling)return;
+  showRows(pool.length>1?(now-t)/1150:0);
+  if(pool.length>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)loopId=requestAnimationFrame(idle)
+ }
+ idle(t)
+}
+for(const btn of $('views').children)btn.onclick=()=>{if(!busy){view=btn.id;refreshView();persist()}};
+$('allNames').onchange=()=>{timeLabel();persist()};
+seconds.addEventListener('input',timeLabel);
+function finish(index){
+ revealed=pending.people||[pending.person];
+ const selected=new Set(revealed);
+ pool=pool.filter(s=>!selected.has(s));
+ const time=new Date().toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
+ const removed=pending.replaces||[],order=historyRows.length+cancellations.length;
+ const prior=new Map(historyRows.map(r=>[r.person,r]));
+ for(let i=0;i<removed.length;i++){
+  const old=prior.get(removed[i]);
+  cancellations.push({...old,replacement:revealed[i],cancelTime:time});
+  prior.delete(removed[i])
+ }
+ const entries=revealed.map((person,i)=>({person,prize:roundPrize,event:document.title,time,order:order+i+1,replaces:removed[i]||''}));
+ historyRows=entries.reverse().concat(Array.from(prior.values()));
+ wins=historyRows.map(r=>r.person);
+ $('drawNotice').hidden=true;
+ pending=null;persist();
+ const multi=revealed.length>1;
+ $('result').classList.toggle('multi',multi);
+ $('groupGrid').hidden=!multi;$('groupNav').hidden=true;
+ if(multi){resultPage=0;displayGroup()}
+ $('prizeLabel').textContent=(removed.length?'補抽成功 · 恭喜獲得「':'恭喜獲得「')+roundPrize+'」';
+ $('winner').textContent=multi?'本輪共 '+revealed.length+' 名':revealed[0];clock.value='0.00';
+ $('timeLeft').textContent='0.00';
+ if(rolling){$('slot').hidden=true;$('total').textContent='本輪中獎者'}
+ celebrate();syncProjection();render()
+}
+function runTicker(index,ms){
+ cancelAnimationFrame(loopId);
+ const size=pool.length,steps=Math.max(1,Math.round(ms/95));
+ const full=$('allNames').checked;
+ const distance=full?Math.max(size,Math.floor(ms/300)):steps;
+ const begin=performance.now();
+ let last=-1;
+ function animate(){
+  const elapsed=performance.now()-begin,p=Math.min(1,elapsed/ms);
+  const phase=full?p:(p<.2?3.125*p*p:p<.8?1.25*p-.125:1-3.125*(1-p)**2);
+  const pos=index-distance+phase*distance;
+  showRows(size>1?pos:0);
+  if(Math.floor(pos)!==last){last=Math.floor(pos);tick()}
+  $('timeLeft').textContent=(Math.ceil(Math.max(0,ms-elapsed)/10)/100).toFixed(2);syncProjection();
+  if(p<1)requestAnimationFrame(animate);else finish(index)
+ }
+ animate()
+}
+
+function paint(){
+ canvasVersion++;
+ const n=Math.min(pool.length,32),step=TAU/(n||1);
+ $('live').hidden=pool.length<=32;
+ $('live').textContent='共 '+pool.length+' 人等機率抽獎，每輪顯示 32 人';
+ wheel.style.transform='none';wheel.setAttribute('aria-label','抽獎轉盤 '+pool.join('、'));
+ g.setTransform(1,0,0,1,900,900);
+ function circle(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}
+ circle(0,0,900,'#49367e');circle(0,0,846,'#fff8e6');
+ for(let j=0;j<48;j++)circle(873*Math.cos(j*TAU/48),873*Math.sin(j*TAU/48),12,'#ffe090');
+ pool.slice(0,n).forEach((name,i)=>{
+  g.save();let a=step*i-Math.PI/2;g.rotate(a);
+  g.beginPath();g.moveTo(0,0);g.arc(0,0,836,-step/2,step/2);g.closePath();
+  g.fillStyle=colors[i%6];g.fill();g.strokeStyle='#fff';g.lineWidth=5;g.stroke();
+  let flip=Math.cos(a)<-0.001;
+  g.translate(787,0);if(flip)g.rotate(Math.PI);
+  g.textAlign=flip?'left':'right';g.textBaseline='middle';g.fillStyle='#272044';
+  g.font='bold '+Math.min(84,Math.floor(2050/n))+'px "Microsoft JhengHei",sans-serif';
+  g.fillText(name.replace(/^(\d+)/,'$1 '),0,0,429);g.restore();
+ });
+}
+function editStudent(i){
+ if(busy)return;
+ const s=pool[i],num=s.match(/^\d+/)[0],input=$('editName'),box=$('editor');
+ $('editLabel').textContent='修改 '+num+' 號學員姓名';
+ input.value=s.slice(num.length);
+ input.setCustomValidity('');
+ input.oninput=()=>input.setCustomValidity('');
+ $('cancelEdit').onclick=()=>box.close();
+ $('editForm').onsubmit=e=>{
+  e.preventDefault();
+  const name=input.value.trim();
+  if(!name||/^\d/.test(name))input.setCustomValidity('請輸入姓名，不需填寫編號。');
+  else if([...pool,...wins,...cancellations.map(c=>c.person)].some((v,j)=>j!==i&&v.replace(/^\d+/,'')===name))input.setCustomValidity('此姓名已在學員或中獎名單內。');
+  if(!input.reportValidity()||busy)return;
+  const y=$('list').scrollTop;
+  roster[roster.indexOf(s)]=num+name;pool[i]=num+name;
+  box.close();render();
+  $('list').scrollTop=y;
+  $('list').children[i%batch].querySelector('.edit').focus({preventScroll:true});
+ };
+ box.showModal();input.select()
+}
+function render(){
+ $('demoAlert').hidden=!original.some(s=>roster.includes(s));
+ const total=Math.max(1,Math.ceil(pool.length/batch));
+ page=Math.min(total-1,Math.max(0,page));
+ $('pager').hidden=total===1;$('pages').textContent=(page+1)+' / '+total;
+ $('back').disabled=!page;$('forward').disabled=page===total-1;
+ $('count').textContent=pool.length+' 人';$('countWin').textContent=wins.length+' 人';
+ $('empty').hidden=!!wins.length;$('wins').hidden=!wins.length;
+ for(const [id,arr] of [['list',pool],['wins',wins]]){
+  $(id).replaceChildren();
+  const start=id==='list'?page*batch:0;
+  (id==='list'?arr.slice(start,start+batch):arr).forEach((s,j)=>{
+   const i=start+j;
+   const li=document.createElement('li'),b=document.createElement('b');
+   b.textContent=id==='list'?s.match(/^\d+/)[0]:'#'+(arr.length-i);
+   li.append(b,document.createTextNode(id==='list'?s.slice(b.textContent.length):s));
+   if(id==='wins'){
+    const record=historyRows[i];
+    b.textContent='#'+(record.order||arr.length-i);
+    const badge=document.createElement('em');badge.textContent=record.prize+(record.replaces?' · 補抽':'');li.append(badge);
+    const cb=document.createElement('input');cb.type='checkbox';cb.value=i;cb.setAttribute('aria-label','勾選缺席者 '+s+' '+record.prize);
+    cb.onchange=()=>{groupControls(false);syncRedraw()};li.append(cb)
+   }
+   if(id==='list'){
+    const edit=document.createElement('button');
+    edit.className='edit';edit.textContent='修改';edit.setAttribute('aria-label','修改'+s+'姓名');
+    edit.disabled=busy;edit.onclick=()=>editStudent(i);li.append(edit);
+    let d=document.createElement('button');d.textContent='×';d.setAttribute('aria-label','刪除'+s);
+    d.disabled=busy;d.onclick=()=>{if(!busy){roster.splice(roster.indexOf(s),1);pool.splice(i,1);render()}};li.append(d)
+   }
+   $(id).append(li)
+  })
+ }
+ $('wins').scrollTop=0;updateAwards();refreshView();if(!busy)persist()
+}
+$('fold').onclick=()=>$('layout').classList.add('folded');
+$('expand').onclick=()=>$('layout').classList.remove('folded');
+$('add').onsubmit=e=>{
+ e.preventDefault();if(busy)return;
+ let v=$('name').value.trim(),m=v.match(/^([0-9]{1,5})\s*/);
+ let num=m?+m[1]:next,name=v.slice(m?m[0].length:0).trim();
+ if(!name||/^\d/.test(name)||!num)return alert('請填寫姓名，例如「王小明」或「27王小明」。');
+ if([...pool,...wins,...cancellations.map(c=>c.person)].some(s=>parseInt(s)===num||s.replace(/^\d+/,'')===name))return alert('姓名或編號已在學員或中獎名單內。');
+ pool.push(String(num).padStart(2,'0')+name);roster.push(pool.at(-1));page=Math.floor((pool.length-1)/batch);next=Math.max(num+1,next);
+ $('name').value='';render();$('list').scrollTop=$('list').scrollHeight
+};
+$('reset').onclick=()=>{
+ if(!busy&&confirm('請先匯出需要的中獎名單。確定清空中獎紀錄、重設名額，並保留名單與獎項設定？')){
+ pool=roster.slice();clearAwards();page=0;validSeconds=5;seconds.value=5;clock.value='5.00';render()}
+};
+seconds.oninput=()=>{if(seconds.validity.valid&&seconds.value){validSeconds=+seconds.value;clock.value=validSeconds.toFixed(2);persist()}};
+function tick(){
+ if(!ctx||ctx.state!=='running')return;
+ const o=ctx.createOscillator(),v=ctx.createGain(),t=ctx.currentTime;
+ o.type='triangle';o.frequency.value=1250;o.frequency.exponentialRampToValueAtTime(300,t+.03);
+ v.gain.value=.16;v.gain.exponentialRampToValueAtTime(.0001,t+.04);
+ o.connect(v).connect(ctx.destination);o.start();o.stop(t+.045)
+}
+function randomIndex(n){
+ const a=new Uint32Array(1),limit=2**32-(2**32%n);
+ do{crypto.getRandomValues(a)}while(a[0]>=limit);
+ return a[0]%n
+}
+$('draw').onclick=()=>startDraw();
+function startDraw(replaces=[],prize=active){
+ if(busy||conflict||!pool.length||(!prize&&!pending)||(!replaces.length&&!pending&&pickedRows().length))return;
+ roundPrize=pending?.prize||prize;
+ if(!seconds.value||!seconds.validity.valid){toggleHost(false);seconds.focus();seconds.reportValidity();return}
+ if(!pending&&!replaces.length&&!$('customQty').hidden&&!$('customQty').reportValidity())return;
+ const people=pending?(pending.people||[pending.person]):pickPeople(replaces.length||drawCount());
+ if(!people.length)return;
+ const size=pool.length,n=Math.min(size,32),index=pool.indexOf(people[0]);
+ const ms=pending?Math.max(100,Math.min(pending.ms,pending.deadline-Date.now())):duration();
+ const resumed=!!pending;
+ if(!pending)pending={people,person:people[0],prize:roundPrize,replaces,ms,deadline:Date.now()+ms};
+ if(!persist()){
+  if(conflict)return;
+  if(!confirm('目前無法自動儲存。關閉網頁可能遺失本輪紀錄，仍要繼續嗎？')){pending=null;return}
+ }else if(resumed)notice('已接續中斷的抽獎，沿用原本的抽選結果。');
+ if(pending.replaces?.length){
+  $('drawNotice').textContent='補抽「'+roundPrize+'」'+people.length+' 名';
+  $('drawNotice').hidden=false;
+  $('awardBar').hidden=$('groupTools').hidden=true;
+  $('drawNotice').scrollIntoView({block:'nearest'})
+ }
+ clearShow();
+ const target=size>32?randomIndex(32):index;
+ const originalOrder=pool;let visible=pool;
+ if(!rolling&&size>32){
+  const candidates=pool.slice();
+  [candidates[0],candidates[index]]=[candidates[index],candidates[0]];
+  for(let i=1;i<32;i++){
+   const j=i+randomIndex(size-i);
+   [candidates[i],candidates[j]]=[candidates[j],candidates[i]]
+  }
+  [candidates[0],candidates[target]]=[candidates[target],candidates[0]];
+  pool=candidates.slice(0,32);visible=pool;
+  paint();pool=originalOrder;
+  $('live').hidden=false;
+  wheel.setAttribute('aria-label','全部 '+size+' 人等機率抽獎');
+ }
+ busy=true;updateAwards();document.querySelectorAll('#loadEvent,#views button,#allNames,#openImport,#rename,#add input,#left li button,#plus,#seconds,#draw,#reset').forEach(el=>el.disabled=true);
+ if(screenMode&&!linked())toggleHost(true);
+ $('draw').textContent='抽獎中…';
+ try{ctx??=new (window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch{}
+ if(rolling)return runTicker(index,ms);
+ const step=TAU/n,end=(1+Math.round(ms/1100))*TAU-target*step,start=performance.now();
+ let prev=0,last=-100;
+ function frame(){
+  const now=performance.now(),p=Math.min(1,(now-start)/ms);
+  // 同一時鐘控制轉速、指針與百分秒，最後一幀對準中獎扇區中央。
+  const a=end*(p<.25?4*p*p:1-(1-p)**2/.75);
+  wheel.style.transform='rotate('+a+'rad)';
+  clock.value=(Math.ceil(Math.max(0,ms-(now-start))/10)/100).toFixed(2);
+  const k=Math.floor(a/step+.5);
+  if(size>32)$('live').textContent='指針所指　'+visible[(n-k%n)%n];
+  if(k!==prev&&now-last>32){tick();last=now}
+  prev=k;$('pin').style.transform='rotate('+Math.max(0,1-(now-last)/85)*-20+'deg)';
+  syncProjection();if(p<1)return requestAnimationFrame(frame);
+  $('pin').style.transform='none';
+  finish(index)
+ }
+ frame()
+};
+function celebrate(){
+ const box=$('result');box.classList.toggle('pair',revealed.length===2);document.body.append(box);box.showModal();box.scrollTop=0;
+ for(let i=0;i<65;i++){
+  let bit=document.createElement('i');bit.style.cssText='left:'+Math.random()*100+'vw;background:'+colors[i%6]+';--x:'+(Math.random()*200-100)+'px;animation-delay:'+Math.random()*.65+'s';
+  box.append(bit)
+ }
+}
+$('ok').onclick=()=>$('result').close();
+$('result').onclose=()=>{
+ $('result').querySelectorAll('i').forEach(x=>x.remove());busy=false;$('awardBar').hidden=$('groupTools').hidden=false;$('slot').hidden=false;refreshView();
+ document.querySelectorAll('#loadEvent,#views button,#allNames,#openImport,#rename,#left li button,#add input,#plus,#seconds,#draw,#reset').forEach(el=>el.disabled=false);
+ updateAwards();persist();projectionPanel();syncProjection();$('draw').focus()
+};
+function track(id,audio,volume,label){
+ const btn=$(id),el=$(audio),slider=$(volume);
+ slider.oninput=()=>el.volume=slider.value/100;slider.oninput();
+ function state(){btn.textContent=(el.paused?'▶ 播放':'Ⅱ 暫停')+label;btn.setAttribute('aria-pressed',String(!el.paused))}
+ state();el.onplaying=el.onpause=state;
+ async function toggle(){
+  if(!el.paused){el.pause();return}
+  if(id==='music'&&!el.src)return $('file').click();
+  try{await el.play()}catch(e){if(e.name!=='AbortError')$('hint').textContent=label+'無法播放，請檢查音檔或網路連線。';state()}
+ }
+ btn.onclick=toggle;
+ if(id==='music')$('file').onchange=()=>{
+  let f=$('file').files[0];if(!f)return;
+  if(el.src)URL.revokeObjectURL(el.src);el.src=URL.createObjectURL(f);toggle();
+  $('hint').textContent='頒獎音樂已載入　';let change=document.createElement('button');change.textContent='更換音樂';change.onclick=()=>$('file').click();$('hint').append(change)
+ }
+}
+// 同一份快照同時保留名單、獎項和開獎結果，避免只寫入部分資料。
+const storeKey='publicDraw.event.v1:'+location.pathname;
+let pending=null,lastRaw=null,ready=false,conflict=false,validSeconds=5;
+function notice(message,error=false){
+ $('saveStatus').textContent=message;
+ $('saveStatus').classList.toggle('warn',error)
+}
+function snapshot(){
+ return {format:'classDraw-1',title:document.title,roster,historyRows,cancellations,prizes,active,next,view,
+  perPrize:Array.from(perPrize),seconds:validSeconds,allNames:$('allNames').checked,pending,saved:Date.now()}
+}
+function validate(x){
+ const str=t=>typeof t==='string'&&!!t.trim();
+ const bad=()=>{throw Error('備份內容不完整')};
+ if(!x||x.format!=='classDraw-1'||!str(x.title)||!Array.isArray(x.roster)||!Array.isArray(x.prizes)||
+ !Array.isArray(x.historyRows)||typeof x.active!=='string'||!['auto','circleMode','ticker'].includes(x.view)||
+ !Number.isSafeInteger(x.next)||x.next<1||!Number.isFinite(x.seconds)||x.seconds<.1||x.seconds>600)bad();
+ const ids=new Set(),remaining=new Set(x.roster),limits=new Map();
+ for(const person of x.roster){
+  if(!str(person)||!/^\d+\D/.test(person)||ids.has(numberOf(person)))bad();
+  ids.add(numberOf(person))
+ }
+ for(const p of x.prizes){
+  if(!str(p.name)||limits.has(p.name)||!Number.isSafeInteger(p.limit)||p.limit<1)bad();
+  limits.set(p.name,p.limit)
+ }
+ function checkPrize(prize){
+  if(prize==='一般抽獎')return;
+  if(!limits.get(prize))bad();
+  limits.set(prize,limits.get(prize)-1)
+ }
+ for(const r of x.historyRows){
+  if(!remaining.delete(r.person)||!str(r.event)||!str(r.time))bad();
+  checkPrize(r.prize)
+ }
+ if(x.perPrize!==undefined&&(!Array.isArray(x.perPrize)||x.perPrize.some(v=>!Array.isArray(v)||!str(v[0])||!(v[1]==='all'||Number.isSafeInteger(v[1])&&v[1]>0))))bad();
+ if(x.cancellations!==undefined&&!Array.isArray(x.cancellations))bad();
+ for(const c of x.cancellations||[]){
+  if(!remaining.delete(c.person)||!str(c.prize)||!str(c.cancelTime)||!str(c.replacement))bad()
+ }
+ if(x.pending){
+  if(!remaining.has(x.pending.person)||(!x.pending.replaces?.length&&x.active!==x.pending.prize)||
+    !Number.isFinite(x.pending.deadline)||!Number.isFinite(x.pending.ms)||x.pending.ms<100)bad();
+  const people=x.pending.people??[x.pending.person];
+  if(!Array.isArray(people)||people[0]!==x.pending.person)bad();
+  const removed=x.pending.replaces??[];
+  if(!Array.isArray(removed))bad();
+  if(removed.length){
+   const valid=new Set(x.historyRows.filter(r=>r.prize===x.pending.prize).map(r=>r.person));
+   if(removed.length!==people.length||removed.some(s=>!valid.delete(s)))bad()
+  }
+  for(const person of people){
+   if(!remaining.delete(person))bad();
+   if(!removed.length)checkPrize(x.pending.prize)
+  }
+ }
+ return x
+}
+function restore(x){clearShow();
+ perPrize=new Map(x.perPrize||[]);showTitle(x.title);roster=x.roster;prizes=x.prizes;cancellations=x.cancellations||[];
+ historyRows=x.historyRows.map((r,i)=>({...r,order:r.order||x.historyRows.length-i}));
+ $('logRows').replaceChildren();
+ wins=historyRows.map(r=>r.person);
+ const done=new Set([...wins,...cancellations.map(c=>c.person)]);pool=roster.filter(s=>!done.has(s));
+ next=x.next;active=x.active;view=x.view;page=0;pending=x.pending||null;
+ validSeconds=x.seconds;seconds.value=validSeconds;clock.value=validSeconds.toFixed(2);
+ $('allNames').checked=!!x.allNames
+}
+function blockStale(){
+ if(linked()){paused=true;syncProjection()}
+ conflict=true;
+ notice('另一分頁已變更進度。請使用最新分頁，或重新整理此頁。',true);
+ $('layout').inert=true;document.querySelector('header').inert=true;
+ $('loadEvent').disabled=true;$('reloadEvent').hidden=false
+}
+function persist(){
+ if(!ready||conflict)return false;
+ try{
+  if(localStorage.getItem(storeKey)!==lastRaw){blockStale();return false}
+  const raw=JSON.stringify(snapshot());
+  localStorage.setItem(storeKey,raw);lastRaw=raw;
+  notice('已自動儲存於此瀏覽器 · '+new Date().toLocaleTimeString('zh-TW',{hour12:false}));
+  return true
+ }catch{
+  notice('無法自動儲存，請先下載進度備份，並確認瀏覽器允許儲存資料。',true);
+  return false
+ }
+}
+// 投影視窗只接收公開畫面，不載入抽獎程式，不讀寫活動進度。
+let audience=null,paused=false,held=false,canvasVersion=0,sentVersion=-1,lastResult='',stageTick=0;
+function linked(){
+ try{return !!audience&&!audience.closed&&!!audience.document.getElementById('curtain')}catch{return false}
+}
+function projectionPanel(){
+ const ok=linked();
+ $('projectionBar').hidden=!ok;
+ $('project').textContent=ok?'移至投影視窗':'開啟投影視窗';
+ $('pauseShow').textContent=paused?'恢復投影':'暫停投影';
+ $('releaseShow').hidden=!held||busy;
+ $('projectStatus').textContent=paused?'投影已暫停，觀眾只看見活動名稱':held?'投影保留得獎名單，下一輪自動切換':'投影同步中 · Win + P 選「延伸」，將觀眾視窗移到投影幕後按兩下切換全螢幕';
+ document.body.classList.toggle('linked',ok);
+ if(!ok){paused=held=false;clearInterval(stageTick)}
+}
+function changeText(el,value){if(el.textContent!==value)el.textContent=value}
+function projectFrame(){
+ if(!linked())return;
+ const d=audience.document,find=id=>d.getElementById(id);
+ const curtain=find('curtain');
+ curtain.hidden=!paused;
+ changeText(find('curtainName'),document.title);
+ if(paused&&!$('result').open)return;
+ if(held&&!$('result').open)return;
+ const result=$('result');
+ if(result.open){
+  const signature=JSON.stringify([revealed,resultPage,roundPrize,$('prizeLabel').textContent]);
+  if(lastResult!==signature||!find('result')){
+   find('result')?.remove();
+   const copy=d.importNode(result,true);
+   copy.querySelectorAll('button').forEach(x=>x.remove());
+   copy.querySelectorAll('i').forEach(x=>x.style.animationIterationCount='1');
+   d.body.append(copy);lastResult=signature
+  }
+  return
+ }
+ find('result')?.remove();lastResult='';
+ changeText(find('heading'),document.title);
+ for(const id of ['showPrize','showN','showTime','clock'])changeText(find(id),$(id).textContent);
+ find('showTime').hidden=!rolling;find('disk').hidden=rolling;find('board').hidden=!rolling;
+ if(rolling){
+  const strip=find('strip');strip.style.transform=$('strip').style.transform;
+  for(let i=0;i<lines.length;i++){
+   const el=strip.children[i];changeText(el,lines[i].textContent);
+   el.style.opacity=lines[i].style.opacity;el.style.fontSize=lines[i].style.fontSize
+  }
+ }else{
+  if(sentVersion!==canvasVersion){
+   find('wheel').getContext('2d').drawImage(wheel,0,0);sentVersion=canvasVersion
+  }
+  find('wheel').style.transform=wheel.style.transform;
+  find('pin').style.transform=$('pin').style.transform
+ }
+}
+function syncProjection(){
+ try{projectFrame()}catch(e){if(!linked())projectionPanel()}
+}
+$('project').onclick=()=>{
+ if(linked()){audience.focus();return}
+ const win=window.open('','_blank','popup=yes,width=1280,height=800,resizable=yes');
+ if(!win){alert('請允許此網頁開啟彈出式視窗，再按「開啟投影視窗」。');return}
+ audience=win;
+ const d=win.document;
+ d.documentElement.lang='zh-Hant';
+ d.title='觀眾投影｜'+document.title;
+ const css=d.createElement('style');
+ css.textContent=document.querySelector('style').textContent+`
+ body.showcase{overflow:hidden;cursor:default}
+ .showcase header{justify-content:center}
+ .showcase #board{width:min(96vw,143dvh)}
+ .showcase .stage{width:min(94vw,75dvh)}
+ .showcase section{min-height:89dvh}
+ #curtain{display:grid;position:fixed;inset:0;place-content:center;text-align:center;background:radial-gradient(ellipse at center,#533676,#16102e 76%);z-index:100;color:#ffe6ac;gap:4vh;padding:5vw;overflow-wrap:anywhere}
+ #curtainName{font-size:clamp(38px,9vmin,140px)}
+ #curtain span{font-size:4vmin;letter-spacing:.3em;color:white}
+ :fullscreen body{cursor:none}
+ dialog#result{z-index:20}
+ @media(max-height:540px){.showcase .stage{width:min(94vw,66dvh)}.showcase #board{width:min(94vw,125dvh)}}
+ `;
+ d.head.append(css);
+ d.body.className='showcase';
+ d.body.innerHTML='<header><div class="logo"></div><h1 id="heading"></h1></header><main id="layout"><section></section></main><div id="curtain" hidden><strong id="curtainName"></strong><span>活動準備中</span></div>';
+ d.body.prepend(d.importNode($('cup').ownerSVGElement,true));
+ for(const id of ['showInfo','board','disk'])d.querySelector('section').append(d.importNode($(id),true));
+ d.addEventListener('dblclick',async()=>{
+  try{if(d.fullscreenElement)await d.exitFullscreen();else await d.documentElement.requestFullscreen()}
+  catch{alert('請在投影視窗按 F11 切換全螢幕。')}
+ });
+ sentVersion=-1;lastResult='';paused=false;held=false;
+ projectionPanel();syncProjection();
+ clearInterval(stageTick);stageTick=setInterval(()=>{if(!linked())projectionPanel();else syncProjection()},150);
+ win.addEventListener('pagehide',()=>setTimeout(projectionPanel,100));
+};
+$('stopShow').onclick=()=>{if(linked())audience.close();audience=null;projectionPanel()};
+$('pauseShow').onclick=()=>{paused=!paused;projectionPanel();syncProjection()};
+$('releaseShow').onclick=()=>{held=false;projectionPanel();syncProjection()};
+$('holdResult').onclick=()=>{held=linked();projectionPanel();$('result').close()};
+function clearShow(){
+ held=false;lastResult='';
+ if(linked()){audience.document.getElementById('result')?.remove();projectionPanel()}
+}
+window.addEventListener('pagehide',()=>{if(linked())audience.close()});
+
+function startSaved(){
+ let restored=false;
+ try{
+  lastRaw=localStorage.getItem(storeKey);
+  if(lastRaw!==null){restore(validate(JSON.parse(lastRaw)));restored=true}
+ }catch(e){
+  if(lastRaw!==null){
+   notice('無法讀取上次進度，原資料已保留。請載入備份或確認後重設。',true);
+   $('layout').inert=true;document.querySelector('header').inert=true;
+   $('recover').hidden=false;$('backup').disabled=true;return
+  }
+ }
+ render();ready=true;
+ if(pending){startDraw();return}
+ if(restored)notice('已恢復上次進度 · 已中獎 '+wins.length+' 人，待抽 '+pool.length+' 人');
+ else persist()
+}
+$('reloadEvent').onclick=()=>location.reload();
+$('recover').onclick=()=>{
+ if(confirm('確定刪除無法讀取的本機進度並恢復預設名單？')){
+  localStorage.removeItem(storeKey);location.reload()
+ }
+};
+addEventListener('storage',e=>{if((e.key===storeKey||e.key===null)&&ready&&localStorage.getItem(storeKey)!==lastRaw)blockStale()});
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+$('backup').onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot())],{type:'application/json'}));
+ a.download='抽獎進度_'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+};
+$('loadEvent').onclick=()=>{if(!busy)$('loadFile').click()};
+$('loadFile').onchange=async()=>{
+ const file=$('loadFile').files[0];$('loadFile').value='';
+ if(!file||busy||conflict)return;
+ let x;
+ try{x=validate(JSON.parse(await file.text()))}
+ catch{alert('無法讀取這份備份。請選擇本系統下載的 JSON 進度檔，原進度未更動。');return}
+ if(busy||conflict||!confirm('載入「'+x.title+'」共 '+x.roster.length+' 人、已中獎 '+x.historyRows.length+' 人。'+(x.pending?'尚有一輪未完成，將自動接續。':'')+'這會取代目前進度，確定載入？'))return;
+ restore(x);ready=true;$('layout').inert=false;document.querySelector('header').inert=false;
+ $('recover').hidden=true;$('backup').disabled=false;
+ render();if(pending)startDraw()
+};
+
+track('music','song','mv','音樂');track('sound','clap','sv','音效');startSaved()
+</script></html>
