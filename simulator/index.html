@@ -12,7 +12,7 @@ main{display:grid;gap:14px;grid-template-columns:270px minmax(0,1fr) 305px;grid-
 section{min-width:0;background:#121b2b;border:1px solid #24334b;border-radius:13px;overflow:hidden}
 .pad,nav{padding:14px}nav{border-bottom:1px solid #29364c;flex-wrap:wrap}
 button,input{background:#1b2840;border:1px solid #32425b;color:inherit;padding:8px;border-radius:7px;font:inherit;font-size:13px;cursor:pointer}
-button:hover{border-color:#77b6ff}button.active,#play{background:#2664d7;border-color:#387be6}input{width:100%;background:#0b1322;font-size:16px;cursor:text;margin:6px 0}
+button:hover{border-color:#77b6ff}button.active{background:#2664d7;border-color:#387be6}input{width:100%;background:#0b1322;font-size:16px;cursor:text;margin:6px 0}
 .group{display:flex;gap:5px}.group button{flex:1;white-space:nowrap}
 #list{overflow:auto;height:calc(100vh - 258px);min-height:535px;padding:0 7px}
 .item{width:100%;background:none;border-color:transparent;text-align:left;font-weight:600;padding:9px 7px}
@@ -29,13 +29,13 @@ button:hover{border-color:#77b6ff}button.active,#play{background:#2664d7;border-
 #book{padding:0}summary{padding:12px 0}#file{display:none}#storage{color:#e7bc72}#list{min-height:650px}#stamp{width:100%}
 @media(max-width:1130px){#list{min-height:0;height:160px}}
 @media(max-width:760px){#list{height:152px}header>div:not(:first-child){font-size:12px}#book input{width:100%;min-width:0}}
-</style></head>
+button:disabled{opacity:.45;cursor:not-allowed}#basis{margin:8px 0;color:#ffc561}</style></head>
 <body>
 <header><div><h1>臺日股 33 檔持倉與模擬器</h1><small class="blue" id="subtitle">本機儲存</small></div>
 <div><small>臺股現金 / 總資產（NT$）</small><b id="TW"></b></div>
 <div><small>日股現金 / 總資產（JP¥）</small><b id="JP"></b></div></header>
 <div class="pad" style="max-width:1640px;margin:auto;width:100%;padding-bottom:0">
-<div class="row" style="flex-wrap:wrap"><div class="group"><button id="real" onclick="switchBook(true)">我的持股</button><button id="paper" onclick="switchBook(false)">模擬練習</button></div>
+<div class="row" style="flex-wrap:wrap"><div class="group"><button id="real" onclick="switchBook(true)">我的持股</button><button id="paper" onclick="switchBook(false)">模擬操盤</button></div>
 <div class="group"><button onclick="$('file').click()">匯入持倉／備份</button><button onclick="backup()">匯出本帳備份</button></div>
 <input type="file" id="file" hidden accept=".json,application/json" onchange="importData(this)">
 <small id="storage" role="status"></small></div>
@@ -51,7 +51,7 @@ button:hover{border-color:#77b6ff}button.active,#play{background:#2664d7;border-
 <nav><div><b id="name"></b>　<span class="muted" id="code"></span><small id="desc"></small></div><div style="text-align:right"><b id="price"></b><div id="diff"></div></div></nav>
 <nav id="liveNav"><div class="group"><button id="daily" onclick="period(false)">日 K</button><button id="short" onclick="period(true)">盤中 5 分</button></div>
 <a class="blue" id="source" target="_blank" rel="noopener noreferrer">查詢最新行情 ↗</a><small id="stamp"></small></nav>
-<nav><div class="group" id="simControls"><button id="play" onclick="togglePlay()">▶ 自動播放</button><button onclick="stepAllMarkets()">+1 根 K 線</button><button onclick="resetSimulation()">重設模擬</button></div>
+<nav><div class="group" id="simControls"><button onclick="resetSimulation()">重設模擬</button></div>
 <div class="group"><button class="active" id="k" onclick="mode(false)">K 線圖</button><button id="line" onclick="mode(true)">走勢圖</button></div></nav>
 <div class="pad" style="padding-bottom:7px"><small id="ohlc"></small><small>紅漲 / 綠跌　<span class="purple">─ 平均成本</span>　<span class="gold">┄ 停損價</span></small></div>
 <canvas id="chart" aria-label="模擬股價圖"></canvas></section>
@@ -70,100 +70,92 @@ button:hover{border-color:#77b6ff}button.active,#play{background:#2664d7;border-
 <label for="qty">委託股數</label><input type="number" min="1" step="1" id="qty" value="1000" oninput="preview()">
 <div class="group" id="pct"></div><small id="hint" style="margin-top:5px">比例依可用現金計算</small>
 <div class="row" style="margin:12px 0"><small>預估成交金額</small><b id="est"></b></div>
-<div class="group"><button class="buy" id="buy" onclick="executeOrder(true)">買進</button><button class="sell" id="sell" onclick="executeOrder(false)">賣出</button></div>
+<small id="basis"></small><div class="group"><button class="buy" id="buy" onclick="executeOrder(true)">買進</button><button class="sell" id="sell" onclick="executeOrder(false)">賣出</button></div>
 <button style="width:100%;margin-top:6px" onclick="$('qty').value=pos()?.shares||0;preview()">填入全部持股</button>
 <div id="msg" role="status" class="blue"></div>
 <div id="stops"><label for="sl">自動停損掛單價格</label><input id="sl" type="number" step=".01" min=".01" placeholder="輸入低於現價的價格">
 <div class="group"><button onclick="quick(.95)">現價 -5%</button><button onclick="quick(.9)">現價 -10%</button><button onclick="setStop(true)">清除停損</button></div>
 <button class="gold" id="stopBtn" onclick="setStop(false)">設定 / 更新停損單</button>
-<small style="margin-top:12px">下一根起，最低價觸及停損價時自動全數賣出。模擬交易以股為單位，未計入稅費與滑價。</small></div></div></section>
+<small style="margin-top:12px">開啟模擬帳戶時，若收到設定後的新報價且現價不高於停損價，按該報價模擬全數賣出。未收到的盤中觸價不補算。模擬交易以股為單位，未計入稅費與滑價。</small></div></div></section>
 <section class="pad" style="grid-area:records"><h2>目前庫存明細</h2><div class="scroll"><table><thead><tr><th>商品</th><th>市場</th><th>股數</th><th>均價</th><th>現價</th><th>未實現損益</th><th>停損價</th></tr></thead><tbody id="holdings"></tbody></table></div>
 <h2>交易紀錄</h2><div id="log"></div></section></main>
 <script>
-const INITIAL_STOCKS = `2330 台積電 2175 22 晶圓代工龍頭
-2454 聯發科 3720 28 IC設計龍頭
-2317 鴻海 225.50 24 電子代工龍頭
-3231 緯創 149.50 30 AI伺服器代工
-2313 華通 186 32 PCB與低軌衛星
-5478 智冠 98.80 25 遊戲通路與研發
-2603 長榮 269.50 35 貨櫃航運景氣循環
-3045 台灣大 129 12 穩健電信防禦股
-910322 康師傅-DR 28.65 18 食品存託憑證
-2881 富邦金 128 18 民營金控龍頭
-2882 國泰金 94.70 17 大型壽險金控
-2890 永豐金 32.45 15 銀行證券雙引擎
-2892 第一金 32.35 13 官股金控代表
-5880 合庫金 24.45 12 官股金控代表
-2801 彰銀 23 13 官股商業銀行
-2834 臺企銀 15.45 14 中小企業專業銀行
-0050 元大台灣50 91.50 16 台灣前50大市值ETF
-0056 元大高股息 45.76 13 老牌高股息ETF
-00918 大華優利高填息30 28.12 14 高填息特色ETF
-00919 群益台灣精選高息 26.37 14 精選高息季配ETF
-00888 永豐台灣ESG 26.09 14 ESG永續主題ETF
-00929 復華台灣科技優息 23.35 16 月配科技高息ETF
-00679B 元大美債20年 26.07 10 長天期美國公債
-00937B 群益ESG投等債20+ 14.20 9 長天期投資等級債
-00985B 群益ESG投等債0-5 10.40 5 短天期投資等級債
-8058.T 三菱商事 5283 20 日本綜合商社
-8031.T 三井物產 4966 21 日本綜合商社
-8002.T 丸紅 4784 22 日本綜合商社
-8001.T 伊藤忠商事 2393 19 日本綜合商社
-8053.T 住友商事 1723.5 20 日本綜合商社
-8306.T 三菱UFJ金融集團 3100 18 日本最大金融集團
-6146.T 迪思科 46500 38 半導體切割設備龍頭
-1306.T TOPIX_ETF 419.3 14 東證股價指數ETF`.split('\n').map(row=>{
- const [code,name,price,vol,desc]=row.split(' '),jp=code.endsWith('.T');
- return {code,name:name.replace('_',' '),price:+price,vol:vol/1000,desc,market:jp?'JP':'TW',currency:jp?'JP¥':'NT$'}
+const INITIAL_STOCKS = `2330 台積電 晶圓代工龍頭
+2454 聯發科 IC設計龍頭
+2317 鴻海 電子代工龍頭
+3231 緯創 AI伺服器代工
+2313 華通 PCB與低軌衛星
+5478 智冠 遊戲通路與研發
+2603 長榮 貨櫃航運景氣循環
+3045 台灣大 穩健電信防禦股
+910322 康師傅-DR 食品存託憑證
+2881 富邦金 民營金控龍頭
+2882 國泰金 大型壽險金控
+2890 永豐金 銀行證券雙引擎
+2892 第一金 官股金控代表
+5880 合庫金 官股金控代表
+2801 彰銀 官股商業銀行
+2834 臺企銀 中小企業專業銀行
+0050 元大台灣50 台灣前50大市值ETF
+0056 元大高股息 老牌高股息ETF
+00918 大華優利高填息30 高填息特色ETF
+00919 群益台灣精選高息 精選高息季配ETF
+00888 永豐台灣ESG ESG永續主題ETF
+00929 復華台灣科技優息 月配科技高息ETF
+00679B 元大美債20年 長天期美國公債
+00937B 群益ESG投等債20+ 長天期投資等級債
+00985B 群益ESG投等債0-5 短天期投資等級債
+8058.T 三菱商事 日本綜合商社
+8031.T 三井物產 日本綜合商社
+8002.T 丸紅 日本綜合商社
+8001.T 伊藤忠商事 日本綜合商社
+8053.T 住友商事 日本綜合商社
+8306.T 三菱UFJ金融集團 日本最大金融集團
+6146.T 迪思科 半導體切割設備龍頭
+1306.T TOPIX_ETF 東證股價指數ETF`.split('\n').map(row=>{
+ const [code,name,desc]=row.split(' '),jp=code.endsWith('.T');
+ return {code,name:name.replace('_',' '),desc,market:jp?'JP':'TW',currency:jp?'JP¥':'NT$'}
 });
 const $=id=>document.getElementById(id), put=(id,v)=>$(id).textContent=v;
 const fmt=(n,d=2)=>!Number.isFinite(n)?'—':n.toLocaleString('zh-TW',{minimumFractionDigits:d,maximumFractionDigits:d});
 const round=n=>Math.round(n*100)/100, sign=n=>(n>0?'+':'')+fmt(n), color=n=>n>0?'up':n<0?'down':'muted';
-let stocks,cash,positions,s,filter='',lineMode=false,timer=null;
+let stocks,cash,positions,s,filter='',lineMode=false;
 const pos=()=>positions[s.code],last=t=>t.history.at(-1),pct=t=>t.prevPrice?(t.currentPrice/t.prevPrice-1)*100:NaN;
-function candle(open,v,reverse=false){
- let close=Math.max(.1,round(open*(1+(Math.random()-.495)*2*v)));
- if(reverse)[open,close]=[close,open];
- return {open,close,high:round(Math.max(open,close)*(1+Math.random()*v*.6)),low:round(Math.min(open,close)*(1-Math.random()*v*.6))}
-}
-function resetSimulation(){if(real||locked)return;const manual=!!stocks;
- if(stocks&&!confirm('重設將清除兩個帳戶的庫存與交易紀錄，確定重設？'))return;
- if(timer)togglePlay();
- cash={TW:30000000,JP:100000000};positions={};
- stocks=INITIAL_STOCKS.map(t=>{
-  const history=[];
-  for(let i=0;i<40;i++)history.unshift(candle(history[0]?.open??t.price,t.vol,true));
-  return {...t,history,currentPrice:t.price,prevPrice:history[39].open}
- });
- put('log','');log('模擬帳戶就緒 · NT$ 30,000,000 / JP¥ 100,000,000','blue');
- $('qty').value=1000;selectStock(s?.code||'2330');if(manual)save()
+function resetSimulation(){
+ if(real||locked||!confirm('清空模擬持股、現金變動與交易紀錄，恢復模擬本金？我的持股不受影響。'))return;
+ cash={TW:30000000,JP:100000000};positions={};put('log','');
+ log('已重設模擬帳戶 · 真實行情','blue');
+ $('qty').value=1000;selectStock(s.code);save()
 }
 function log(text,cls){
  const el=document.createElement('div');el.textContent=new Date().toLocaleTimeString('zh-TW',{hour12:false})+'　'+text;el.className=cls;$('log').prepend(el)
 }
-function togglePlay(){
- if(timer){clearInterval(timer);timer=null}else timer=setInterval(stepAllMarkets,850);
- put('play',timer?'Ⅱ 暫停行情':'▶ 自動播放')
+function eligible(t){
+ return !!t.currentPrice&&verified.has(symbol(t))&&Date.now()-checkedAt<120000
 }
-function stepAllMarkets(){if(real||locked)return;
+function checkStops(){
+ if(real||locked)return;
+ let changed=false;
  for(const t of stocks){
-  const c=candle(t.currentPrice,t.vol);
-  t.history.push(c);if(t.history.length>70)t.history.shift();
-  t.prevPrice=c.open;t.currentPrice=c.close;
   const p=positions[t.code];
-  if(p?.stopLoss&&c.low<=p.stopLoss)sell(t,p.shares,Math.min(c.open,p.stopLoss),true)
+  if(p?.stopLoss&&eligible(t)&&t.time>p.stopAfter&&t.currentPrice<=p.stopLoss){
+   sell(t,p.shares,t.currentPrice,true);changed=true
+  }
  }
- render();save()
+ if(changed)save()
 }
 function sell(t,q,price,auto){
  const p=positions[t.code],gain=round((price-p.avgPrice)*q);
  cash[t.market]=round(cash[t.market]+price*q);p.shares-=q;
  if(!p.shares){delete positions[t.code];if(t===s)$('sl').value=''}
  const action=auto?'停損賣出':'賣出';
- log(action+' '+t.name+' ('+t.code+') '+fmt(q,0)+' 股 @ '+t.currency+fmt(price)+'，損益 '+sign(gain),auto?'gold':'down');
+ log('模擬'+action+' '+t.name+' ('+t.code+') '+fmt(q,0)+' 股 @ '+t.currency+fmt(price)+'，損益 '+sign(gain)+' · 報價 '+stamp(t.time),auto?'gold':'down');
  if(t===s||auto)put('msg',action+' '+t.name+' '+fmt(q,0)+' 股')
 }
 function executeOrder(buy){if(locked)return;if(real)return record(buy);
+ if(!eligible(s))return put('msg','請先更新並取得有效報價');
+ if(!confirm('模擬'+(buy?'買進':'賣出')+' '+s.name+' '+$('qty').value+' 股？'+String.fromCharCode(10)+'按 '+stamp(s.time)+' 報價 '+s.currency+fmt(s.currentPrice)+' 模擬成交，休市時使用最後報價。'))return;
+ if(!eligible(s))return put('msg','報價待更新，請重新確認');
  const q=+$('qty').value,p=pos(),cost=round(q*s.currentPrice);
  if(!Number.isSafeInteger(q)||q<1)return put('msg','請輸入正整數股數');
  if(buy){
@@ -171,7 +163,7 @@ function executeOrder(buy){if(locked)return;if(real)return record(buy);
   cash[s.market]=round(cash[s.market]-cost);
   if(p){p.avgPrice=(p.shares*p.avgPrice+cost)/(p.shares+q);p.shares+=q}
   else positions[s.code]={shares:q,avgPrice:s.currentPrice,stopLoss:null};
-  log('買進 '+s.name+' ('+s.code+') '+fmt(q,0)+' 股 @ '+s.currency+fmt(s.currentPrice),'up');
+  log('模擬買進 '+s.name+' ('+s.code+') '+fmt(q,0)+' 股 @ '+s.currency+fmt(s.currentPrice)+' · 報價 '+stamp(s.time),'up');
   put('msg','已買進 '+fmt(q,0)+' 股')
  }else{
   if(!p||p.shares<q)return put('msg','持有股數不足');
@@ -179,13 +171,14 @@ function executeOrder(buy){if(locked)return;if(real)return record(buy);
  }
  render();save()
 }
-function quick(r){$('sl').value=(s.currentPrice*r).toFixed(2)}
+function quick(r){if(!eligible(s))return put('msg','請先更新報價');$('sl').value=(s.currentPrice*r).toFixed(2)}
 function setStop(clear){if(real||locked)return;
  const p=pos(),n=+$('sl').value;
  if(clear)$('sl').value='';
  if(!p)return put('msg','請先持有該股');
  if(!clear&&!(n>0&&round(n)===n&&n<s.currentPrice))return put('msg','請填低於現價的正數，最多兩位小數');
- p.stopLoss=clear?null:n;
+ if(!clear&&!eligible(s))return put('msg','請先更新報價');
+ p.stopLoss=clear?null:n;p.stopAfter=clear?null:Math.max(s.time,Math.floor(Date.now()/1000));
  const text=s.name+(clear?' 已清除停損':' 停損設為 '+s.currency+fmt(n));
  put('msg',text);log(text,'gold');render();save()
 }
@@ -195,7 +188,7 @@ function preview(){
 }
 for(const n of [25,50,75,100]){
  const b=document.createElement('button');b.textContent=n+'%';
- b.onclick=()=>{$('qty').value=Math.floor(Math.round(cash[s.market]*100)*n/(100*Math.round(s.currentPrice*100)));preview()};
+ b.onclick=()=>{if(!eligible(s))return put('msg','請先更新報價');$('qty').value=Math.floor(Math.round(cash[s.market]*100)*n/(100*Math.round(s.currentPrice*100)));preview()};
  $('pct').append(b)
 }
 Array.from($('filters').children).forEach((b,i)=>b.onclick=()=>{
@@ -211,14 +204,18 @@ function renderList(){
  const norm=v=>v.toLowerCase().replaceAll('臺','台'),k=norm($('search').value.trim());
  const a=stocks.filter(t=>(!filter||filter===t.market)&&norm(t.code+t.name).includes(k));
  put('count',a.length+' 檔');
- $('list').innerHTML=a.map(t=>`<button class="item ${t===s?'selected':''}" onclick="selectStock('${t.code}')"><span>${t.name}<small>${t.code} · ${t.market==='TW'?'臺':'日'} ${positions[t.code]?'◆ 庫存':''}</small></span><span class="${color(pct(t))}">${fmt(t.currentPrice)}<small class="${color(pct(t))}">${t.currentPrice?sign(pct(t))+'%':'待查'}${real&&t.time?'<br>'+stamp(t.time).slice(5):''}</small></span></button>`).join('')||'查無商品'
+ $('list').innerHTML=a.map(t=>`<button class="item ${t===s?'selected':''}" onclick="selectStock('${t.code}')"><span>${t.name}<small>${t.code} · ${t.market==='TW'?'臺':'日'} ${positions[t.code]?'◆ 庫存':''}</small></span><span class="${color(pct(t))}">${fmt(t.currentPrice)}<small class="${color(pct(t))}">${t.currentPrice?sign(pct(t))+'%':'待查'}${t.time?'<br>'+stamp(t.time).slice(5):''}</small></span></button>`).join('')||'查無商品'
 }
 function render(){
  renderList();preview();
  const totals={TW:cash.TW??0,JP:cash.JP??0},rows=[];
- if(real){
-  put('intro',Object.keys(positions).length?'持有 '+Object.keys(positions).length+' 檔 · 現金未填時只列持股市值':'首次使用請按「匯入持倉／備份」，選擇私人 JSON 檔。');
-  put('stamp',s.time?'報價 '+stamp(s.time):'暫無報價');
+ {
+  const enabled=eligible(s);
+  $('buy').disabled=$('sell').disabled=!real&&!enabled;
+  $('stopBtn').disabled=!enabled;
+  put('basis',real?'':enabled?'模擬成交依據 · '+stamp(s.time)+'　'+s.currency+fmt(s.currentPrice):'尚未取得有效報價，暫停模擬下單');
+  put('intro',!real?'真實行情 · 虛擬買賣｜依最新取得的報價模擬成交，休市時使用最後報價。':Object.keys(positions).length?'持有 '+Object.keys(positions).length+' 檔 · 現金未填時只列持股市值':'首次使用請按「匯入持倉／備份」，選擇私人 JSON 檔。');
+  put('stamp',s.time?(eligible(s)?'報價 ':'快取 ')+stamp(s.time):'暫無報價');
   $('source').href=(s.market==='JP'?'https://finance.yahoo.co.jp/quote/':'https://tw.stock.yahoo.com/quote/')+symbol(s);
   $('daily').classList.toggle('active',!intra);$('short').classList.toggle('active',intra)
  }
@@ -235,7 +232,7 @@ function render(){
  put('diff',s.currentPrice?sign(s.currentPrice-s.prevPrice)+' ('+sign(pct(s))+'%)':'待查');
  $('price').className=$('diff').className=color(pct(s));
  const p=pos(),gain=p&&s.currentPrice?round((s.currentPrice-p.avgPrice)*p.shares):0;
- put('shares',fmt(p?.shares||0,0));put('avg',p?fmt(p.avgPrice):'—');put('pnl',p?sign(gain):'—');$('pnl').className=color(gain);
+ put('shares',fmt(p?.shares||0,0));put('avg',p?fmt(p.avgPrice):'—');put('pnl',p&&s.currentPrice?sign(gain):'—');$('pnl').className=color(gain);
  put('stop',p?.stopLoss?fmt(p.stopLoss):'未設定');draw()
 }
 function mode(line){lineMode=line;$('line').classList.toggle('active',line);$('k').classList.toggle('active',!line);draw()}
@@ -246,13 +243,18 @@ function draw(){
  const g=el.getContext('2d');g.scale(r,r);g.font='11px system-ui';
  const data=s.history,p=pos(),right=w-70,dx=(right-10)/data.length;
 if(!data.length){put('ohlc','暫無此區間行情');return}quote(last(s));
- const lo=Math.min(...data.map(d=>d.low),p?.avgPrice??Infinity,p?.stopLoss??Infinity);
+ const lo=Math.min(...data.map(d=>d.low),p?.avgPrice||Infinity,p?.stopLoss??Infinity);
  const hi=Math.max(...data.map(d=>d.high),p?.avgPrice??0);
  const m=(hi-lo)*.12||1,span=hi-lo+2*m;
- const y=v=>14+(hi+m-v)/span*(h-30),x=i=>10+dx*(i+.5);
+ const y=v=>14+(hi+m-v)/span*(h-46),x=i=>10+dx*(i+.5);
  function stroke(a,b,c,d,col){g.strokeStyle=col;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()}
  for(let i=0;i<=5;i++){
   const v=lo-m+i*span/5;stroke(10,y(v),right,y(v),'#233044');g.fillStyle='#97acc9';g.fillText(fmt(v),right+5,y(v)+4,62)
+ }
+ const ticks=Math.min(data.length,Math.max(2,Math.floor(right/70)));
+ for(let j=0;j<ticks;j++){
+  const i=Math.round(j*(data.length-1)/Math.max(1,ticks-1));
+  g.fillText(intra?stamp(data[i].time).slice(11):stamp(data[i].time).slice(5,10),Math.max(5,x(i)-16),h-8)
  }
  data.forEach((d,i)=>{
   if(lineMode){g.lineWidth=2;if(i)stroke(x(i-1),y(data[i-1].close),x(i),y(d.close),'#61a9ff');return}
@@ -261,12 +263,12 @@ if(!data.length){put('ohlc','暫無此區間行情');return}quote(last(s));
   g.fillRect(x(i)-dx*.32,y(Math.max(d.open,d.close)),dx*.64,Math.max(1.5,Math.abs(y(d.open)-y(d.close))))
  });
  g.lineWidth=1.5;g.setLineDash([5,4]);
- if(p)stroke(10,y(p.avgPrice),right,y(p.avgPrice),'#c084fc');
+ if(p?.avgPrice)stroke(10,y(p.avgPrice),right,y(p.avgPrice),'#c084fc');
  if(p?.stopLoss)stroke(10,y(p.stopLoss),right,y(p.stopLoss),'#fbbf24')
 }
 $('chart').onpointermove=e=>quote(s.history[Math.floor((e.offsetX-10)*s.history.length/($('chart').clientWidth-80))]||last(s));
 $('chart').onpointerleave=()=>quote(last(s));
-window.addEventListener('resize',draw);let real=true,intra=false,revision=null,updating=false,locked=false,quotes={};
+window.addEventListener('resize',draw);let verified=new Set(),checkedAt=0;let real=true,intra=false,revision=null,updating=false,locked=false,quotes={};
 const key=()=>real?'twjp.real.v2':'twjp.paper.v2';
 const symbol=t=>t.market==='JP'?t.code:t.code+(['5478','00888','00679B','00937B'].includes(t.code)?'.TWO':'.TW');
 const day=n=>new Date(n+28800000).toISOString().slice(0,10);
@@ -281,27 +283,28 @@ function applyQuotes(){
 }
 function period(v){intra=v;applyQuotes();render()}
 async function refresh(){
- if(updating||!real)return;
+ if(updating)return;
  updating=true;put('sync','更新中…');
  try{
   const r=await fetch('https://raw.githubusercontent.com/jack08150526-wq/AI-1/market-data/quotes.json?v='+Math.floor(Date.now()/60000),{cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(16000)});
   if(!r.ok)throw Error();
-  const all=await r.json();let n=0;
+  const all=await r.json(),accepted=new Set();let n=0;
   for(const t of INITIAL_STOCKS){
    const k=symbol(t),d=all[k];
    if(!Array.isArray(d)||!Number.isFinite(d[0])||!(d[1]>0&&Number.isFinite(d[1]))||!Array.isArray(d[2])||d[2].length<2)continue;
    if(!d.slice(2).every(arr=>Array.isArray(arr)&&arr.every(a=>Array.isArray(a)&&a.length===5&&a.every(x=>Number.isFinite(x)&&x>0))))continue;
-   if(!quotes[k]||quotes[k][0]<=d[0])quotes[k]=d;
+   if(quotes[k]&&quotes[k][0]>d[0])continue;
+   quotes[k]=d;accepted.add(k);
    n++
   }
-  if(!n)throw Error();
+  if(!n)throw Error();verified=accepted;checkedAt=Date.now();
   put('sync','本次取得 '+n+' / 33 檔'+(n<33?' · 缺漏沿用有日期的快取或顯示待查':''));
   try{localStorage.setItem('twjp.quotes.v2',JSON.stringify(quotes))}catch{}
- }catch{put('sync','連線失敗 · 僅顯示已儲存的行情，請核對日期')}
- finally{updating=false;if(real){applyQuotes();render()}}
+ }catch{verified.clear();put('sync','連線失敗 · 僅顯示已儲存的行情，請核對日期')}
+ finally{updating=false;applyQuotes();checkStops();render()}
 }
 function snapshot(){
- return {kind:real?'real-v2':'paper-v2',positions,cash,selected:s.code,logs:Array.from($('log').children,e=>[e.textContent,e.className]),series:real?undefined:stocks.map(t=>t.history)}
+ return {kind:real?'real-v2':'paper-v2',positions,cash,selected:s.code,logs:Array.from($('log').children,e=>[e.textContent,e.className]),feed:'market-v1'}
 }
 function save(){
  if(locked)return;
@@ -311,7 +314,7 @@ function save(){
   const rev=crypto.randomUUID();
   localStorage.setItem(key(),JSON.stringify({...snapshot(),rev}));revision=rev;
   put('storage','已自動儲存於此瀏覽器 · '+new Date().toLocaleTimeString('zh-TW'))
- }catch{locked=true;if(timer)togglePlay();$('storage').className='gold';put('storage','未儲存！其他分頁有修改或空間不足。請先匯出備份，再重新載入。')}
+ }catch{locked=true;$('storage').className='gold';put('storage','未儲存！其他分頁有修改或空間不足。請先匯出備份，再重新載入。')}
 }
 function backup(){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot())],{type:'application/json'}));
@@ -325,17 +328,23 @@ function validate(d){
  if(d.kind==='holdings-v1'){if(!real||!Object.keys(d.positions).length)throw Error();return}
  if(!stocks.some(t=>t.code===d.selected)||!d.logs.every(l=>typeof l[0]==='string'&&typeof l[1]==='string'))throw Error();
  for(const m of ['TW','JP'])if(!(real&&d.cash[m]===null)&&!(Number.isFinite(d.cash[m])&&d.cash[m]>=0))throw Error();
- if(!real&&!(d.series.length===33&&d.series.every(a=>a.length>=2&&a.every(c=>['open','low','close','high'].every(k=>Number.isFinite(c[k])&&c[k]>0)))))throw Error()
+
 }
 function restore(d){
  positions=d.positions;cash=d.cash;put('log','');
  for(const [txt,cls] of d.logs){const el=document.createElement('div');el.textContent=txt;el.className=cls;$('log').append(el)}
- if(!real)stocks.forEach((t,i)=>{t.history=d.series[i];t.currentPrice=last(t).close;t.prevPrice=t.history.at(-2).close});
+ if(!real&&d.feed!=='market-v1'){
+  let paused=false;
+  for(const [code,p] of Object.entries(positions)){
+   if(p.stopLoss){log(code+' 舊模擬停損 '+p.stopLoss+' 已停用，請按真實行情重新設定','gold');p.stopLoss=null;paused=true}
+  }
+  log('改用真實行情 · 以下為舊模擬紀錄，原成本與現金保留'+(paused?'，舊停損需重設':''),'gold')
+ }
  $('ctw').value=cash.TW??'';$('cjp').value=cash.JP??'';selectStock(d.selected)
 }
 async function importData(input){
  const file=input.files[0];input.value='';if(!file||locked)return;
- if(timer)togglePlay();
+ 
  const start=key();
  try{
   const d=JSON.parse(await file.text());if(start!==key())return;
@@ -372,24 +381,24 @@ function record(buy){
 }
 function switchBook(v){
  if(locked)return;
- if(timer)togglePlay();
+ 
  real=v;revision=null;filter='';$('search').value='';intra=false;
  Array.from($('filters').children).forEach((b,i)=>b.classList.toggle('active',i===0));
- for(const id of ['feed','liveNav','book'])$(id).style.display=real?(id==='liveNav'?'flex':'block'):'none';
+ $('book').style.display=real?'block':'none';
  for(const id of ['simControls','stops','pct','hint'])$(id).style.display=real?'none':'';
  $('real').classList.toggle('active',real);$('paper').classList.toggle('active',!real);
- put('subtitle',real?'實際持倉 · 手動登錄成交 · 本機儲存':'隨機模擬 · 獨立帳戶 · 本機儲存');
- put('heading',real?'登錄已成交交易':'虛擬下單');put('buy',real?'登錄買進':'買進');put('sell',real?'登錄賣出':'賣出');
+ put('subtitle',real?'實際持倉 · 手動登錄成交 · 本機儲存':'真實股價與 K 線 · 虛擬買賣 · 本機儲存');
+ put('heading',real?'登錄已成交交易':'虛擬下單');put('buy',real?'登錄買進':'模擬買進');put('sell',real?'登錄賣出':'模擬賣出');
  $('tradeDate').value=day(Date.now());$('ctw').value=$('cjp').value='';$('fee').value=0;
  put('log','');s=null;stocks=null;
- if(real){stocks=INITIAL_STOCKS.map(t=>({...t}));applyQuotes();cash={TW:null,JP:null};positions={};selectStock('2330')}
- else resetSimulation();
+ stocks=INITIAL_STOCKS.map(t=>({...t}));applyQuotes();
+ cash=real?{TW:null,JP:null}:{TW:30000000,JP:100000000};positions={};$('qty').value=1000;selectStock('2330');
  try{
   const d=JSON.parse(localStorage.getItem(key())||'null');
   if(d){validate(d);revision=d.rev;restore(d)}
   localStorage.setItem('twjp.mode',real?'real':'paper');save()
  }catch{locked=true;put('storage','儲存無法讀取，已停止寫入。')}
- if(real)refresh()
+ refresh()
 }
 try{quotes=JSON.parse(localStorage.getItem('twjp.quotes.v2')||'{}')}catch{}
 let initial=true;try{initial=localStorage.getItem('twjp.mode')!=='paper'}catch{}
