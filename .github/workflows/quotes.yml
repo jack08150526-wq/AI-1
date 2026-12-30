@@ -6,6 +6,7 @@ on:
   schedule:
     - cron: '*/5 0-6 * * 1-5'
     - cron: '23 7 * * 1-5'
+    - cron: '30 8 * * 1-5'
 permissions:
   contents: write
 concurrency: market-snapshots
@@ -69,7 +70,7 @@ jobs:
           assert data
           json.dump(data,open('quotes.json','w'),allow_nan=False)
           PY
-      - name: Update only quotes.json on market-data branch
+      - name: Publish market data and preserve completed sessions
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -79,6 +80,37 @@ jobs:
           git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
           gh auth setup-git
           if git fetch --depth=1 origin market-data; then git reset --mixed FETCH_HEAD; fi
+          python3 - <<'PY'
+          import datetime as dt, json, subprocess
+          now=dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
+          if now.hour<15:
+              raise SystemExit
+          def prior(name):
+              obj=subprocess.run(['git','show','HEAD:'+name],capture_output=True)
+              return json.loads(obj.stdout) if not obj.returncode else {}
+          def write(name,d):
+              with open(name,'w') as fp: json.dump(d,fp,sort_keys=True,separators=(',',':'),allow_nan=False)
+              subprocess.run(['git','add',name],check=True)
+          def date(t):
+              return dt.datetime.fromtimestamp(t,now.tzinfo)
+          daily=prior('closes.json')
+          for sym,(last,price,bars,*_) in json.load(open('quotes.json')).items():
+              for row in bars:
+                  day=date(row[0]).date().isoformat()
+                  if day<'2026-12-30' or day>date(last).date().isoformat(): continue
+                  if day==date(last).date().isoformat() and date(last).time()<dt.time(14 if sym.endswith('.T') else 13,30): continue
+                  if row[4]>0: daily.setdefault(day,{}).setdefault(sym,row[4])
+          if daily: write('closes.json',daily)
+          # Monthly files contain market-wide closing prices only. Never include user watchlists.
+          bymonth={}
+          for sym,entry in json.load(open('daily.json')).items():
+              day=date(entry[0]).date().isoformat()
+              if day<'2026-12-30' or day>now.date().isoformat(): continue
+              file='market-'+day[:7]+'.json'
+              if file not in bymonth: bymonth[file]=prior(file)
+              bymonth[file].setdefault(day,{}).setdefault(sym,entry[1])
+          for f,d in bymonth.items():write(f,d)
+          PY
           git add quotes.json daily.json
           git diff --cached --quiet && exit 0
           git commit -qm 'Update market snapshot'
