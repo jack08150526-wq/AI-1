@@ -40,6 +40,31 @@ jobs:
                   if short: data[s].append(short)
               except Exception as e: print(s,str(e)[:80])
               time.sleep(.5)
+          # Extra Taiwan tickers: official daily OHLC, independent of personal watchlists.
+          import datetime as dt
+          extra={}
+          def price(v):
+              return float(str(v).replace(',',''))
+          for market,url in [('TW','https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL'),('TWO','https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes')]:
+              try:
+                  table=json.load(u.urlopen(u.Request(url,headers={'User-Agent':'Mozilla/5.0'}),timeout=15))
+                  good=0
+                  for row in table:
+                      try:
+                          code=row.get('Code') or row['SecuritiesCompanyCode']
+                          k=code+'.'+market
+                          if k in symbols or len(code)>6: continue
+                          date=str(row['Date']).replace('/','').replace('-','')
+                          if len(date)==7: date=str(int(date[:3])+1911)+date[3:]
+                          stamp=int(dt.datetime.strptime(date,'%Y%m%d').replace(tzinfo=dt.timezone.utc,hour=5,minute=30).timestamp())
+                          o,h,l,c=[price(row[s]) for s in (['OpeningPrice','HighestPrice','LowestPrice','ClosingPrice'] if market=='TW' else ['Open','High','Low','Close'])]
+                          if not 0<l<=min(o,c)<=max(o,c)<=h: continue
+                          extra[k]=[stamp,c,[[stamp,o,h,l,c]],[],row.get('Name') or row.get('CompanyName') or code]
+                          good+=1
+                      except (KeyError,ValueError,TypeError): continue
+                  print(market,good)
+              except Exception as e: print(market,str(e)[:60])
+          json.dump(extra,open('daily.json','w'),allow_nan=False,ensure_ascii=False)
           print('received',len(data))
           assert data
           json.dump(data,open('quotes.json','w'),allow_nan=False)
@@ -54,7 +79,7 @@ jobs:
           git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
           gh auth setup-git
           if git fetch --depth=1 origin market-data; then git reset --mixed FETCH_HEAD; fi
-          git add quotes.json
+          git add quotes.json daily.json
           git diff --cached --quiet && exit 0
           git commit -qm 'Update market snapshot'
           git push origin HEAD:market-data
