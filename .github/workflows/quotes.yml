@@ -100,6 +100,11 @@ jobs:
                   if day<'2026-12-30' or day>date(last).date().isoformat(): continue
                   if day==date(last).date().isoformat() and date(last).time()<dt.time(14 if sym.endswith('.T') else 13,30): continue
                   if row[4]>0: daily.setdefault(day,{}).setdefault(sym,row[4])
+              # Some daily bars arrive after the final regular-session print.
+              end=date(last)
+              day=end.date().isoformat()
+              if day>='2026-12-30' and end.time()>=dt.time(14 if sym.endswith('.T') else 13,30) and price>0:
+                  daily.setdefault(day,{}).setdefault(sym,round(price,2))
           if daily: write('closes.json',daily)
           # Monthly files contain market-wide closing prices only. Never include user watchlists.
           bymonth={}
