@@ -39,6 +39,9 @@ button:disabled{opacity:.45;cursor:not-allowed}#basis{margin:8px 0;color:#ffc561
 <div class="group"><button onclick="$('file').click()">匯入持倉／備份</button><button onclick="backup()">匯出本帳備份</button></div>
 <input type="file" id="file" hidden accept=".json,application/json" onchange="importData(this)">
 <small id="storage" role="status"></small></div>
+<section class="card" style="margin-top:10px" id="movePanel"><div class="row" style="flex-wrap:wrap"><b>本機版 · 只儲存在這台裝置</b><a href="https://twjp-ledger-168jc-k7v2.jc0815.chatgpt.site/" class="blue" target="_blank" rel="noopener noreferrer">開啟私人同步版</a></div>
+<div class="row" style="flex-wrap:wrap"><small>已有模擬交易？請在進度最新的裝置移轉一次。之後手機、電腦都使用私人同步版。</small>
+<button onclick="moveOnce()">移轉現股模擬到同步版</button></div><small class="gold" id="transferNote" role="status"></small></section>
 <div id="feed" class="card" style="margin-top:8px"><div class="row" style="flex-wrap:wrap"><b id="sync">正在查詢行情…</b><button onclick="refresh()">更新報價</button></div>
 <small>原 33 檔採 Yahoo Finance，盤中每 5 分鐘排程擷取，可能延遲。加選臺股另有證交所／櫃買日收盤備援。時間均為臺灣時間。僅供記帳，未連接券商。</small>
 <div id="launch"><b id="startup" class="blue"></b> <button hidden id="replaceStart">改用試算表期初持股</button></div>
@@ -541,6 +544,20 @@ function inputQuote(){
  try{localStorage.setItem('twjp.quotes.v2',JSON.stringify(quotes))}catch{}
  applyQuotes();render();put('manualMsg','已記錄，兩分鐘內可依此價模擬交易。')
 }
+const cloudOrigin='https://twjp-ledger-168jc-k7v2.jc0815.chatgpt.site';
+let dest=null,transfer=null;
+function moveOnce(){
+ if(real||!baseline||locked)return put('transferNote','請先選擇有交易紀錄的「現股模擬」帳戶。');
+ if(!confirm('將目前的現股模擬持倉、餘額、紀錄、自選股和停損帶到你的私人同步版？請在新頁面登入並確認，原本機資料會保留。'))return;
+ transfer=snapshot();
+ dest=window.open(cloudOrigin+'/','_blank');
+ put('transferNote','登入後請在同步版確認移轉。如果沒有出現確認視窗，請在本頁匯出本帳備份，再到同步版匯入。')
+}
+window.addEventListener('message',e=>{
+ if(!dest||e.source!==dest||e.origin!==cloudOrigin||!transfer)return;
+ if(e.data?.type==='twjp-ready')dest.postMessage({type:'twjp-transfer',book:transfer},cloudOrigin);
+ if(e.data?.type==='twjp-received'){transfer=null;dest=null;put('transferNote','已傳送到同步版，請在新視窗確認並等候「已同步」。')}
+});
 async function openPersonal(){
  const fragment=location.hash.slice(1);
  if(!fragment.startsWith('start1=')){switchBook(initial);return}
