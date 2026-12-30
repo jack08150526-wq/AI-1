@@ -1,0 +1,52 @@
+name: Market snapshots
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/quotes.yml']
+  schedule:
+    - cron: '3,13,23,33,43,53 0-6 * * 1-5'
+    - cron: '23 7 * * 1-5'
+permissions:
+  contents: write
+concurrency: market-snapshots
+jobs:
+  quotes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch public quotes only
+        run: |
+          python3 - <<'PY'
+          import urllib.request as u,json,time
+          symbols='2330.TW 2454.TW 2317.TW 3231.TW 2313.TW 5478.TWO 2603.TW 3045.TW 910322.TW 2881.TW 2882.TW 2890.TW 2892.TW 5880.TW 2801.TW 2834.TW 0050.TW 0056.TW 00918.TW 00919.TW 00888.TW 00929.TW 00679B.TWO 00937B.TWO 00985B.TW 8058.T 8031.T 8002.T 8001.T 8053.T 8306.T 6146.T 1306.T'.split()
+          assert len(symbols)==33
+          data={}
+          for s in symbols:
+              try:
+                  url='https://query1.finance.yahoo.com/v8/finance/chart/'+s+'?range=3mo&interval=1d'
+                  r=json.load(u.urlopen(u.Request(url,headers={'User-Agent':'Mozilla/5.0'}),timeout=5))['chart']['result'][0]
+                  m=r['meta']
+                  assert m['symbol']==s and m['currency']==('JPY' if s.endswith('.T') else 'TWD')
+                  q=r['indicators']['quote'][0]
+                  bars=[[t]+[round(q[k][i],2) for k in ['open','high','low','close']] for i,t in enumerate(r['timestamp']) if all(q[k][i] for k in ['open','high','low','close'])]
+                  data[s]=[m['regularMarketTime'],m['regularMarketPrice'],bars]
+              except Exception as e: print(s,str(e)[:80])
+              time.sleep(.5)
+          print('received',len(data))
+          assert data
+          json.dump(data,open('quotes.json','w'),allow_nan=False)
+          PY
+      - name: Update only quotes.json on market-data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git config user.name 'github-actions[bot]'
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          gh auth setup-git
+          if git fetch --depth=1 origin market-data; then git reset --mixed FETCH_HEAD; fi
+          git add quotes.json
+          git diff --cached --quiet && exit 0
+          git commit -qm 'Update market snapshot'
+          git push origin HEAD:market-data
